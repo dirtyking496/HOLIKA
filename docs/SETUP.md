@@ -1,21 +1,21 @@
-# Configuration HOLIKA
+# Configuration et état du projet HOLIKA
+
+## Ressources déjà créées
+- Cloudflare Worker : `holika-api`
+- URL Worker : `https://holika-api.dirtyking496.workers.dev`
+- Cloudflare D1 : `holika-production`
+- D1 database_id : `51182b3c-9628-4b69-b935-8ba46f4c6d47`
+- Binding Worker : `DB`
+- Le schéma SQL est appliqué et les tables `users`, `subscriptions`, `usage_monthly` et `generation_jobs` existent.
 
 ## Android
-Ouvrir le dossier `android/` dans Android Studio (JDK 17, Android SDK 35), synchroniser Gradle puis lancer Build > Build APK(s). Le projet doit être compilé et testé sur appareil avant diffusion.
+Ouvrir `android/` dans Android Studio avec JDK 17 et Android SDK 35. Synchroniser Gradle puis lancer Build > Build APK(s). Le workflow GitHub Actions `.github/workflows/android-apk.yml` compile automatiquement un APK debug à chaque push sur `main`; l'APK est publié comme artefact de l'exécution.
 
 ## Cloudflare
-1. Créer un Worker nommé holika-api.
-2. Créer une base D1 nommée holika-production.
-3. Remplacer le placeholder `database_id` dans `backend/wrangler.toml`.
-4. Exécuter `wrangler d1 execute holika-production --file=database/schema.sql`.
-5. Déployer avec `wrangler deploy`.
-6. Configurer les secrets via `wrangler secret put NOM_DU_SECRET`, jamais dans Git.
+Le Worker est déployé et lié à D1. Configuration source dans `backend/wrangler.toml`. Endpoints initiaux : `GET /health` et `GET /api/plans`.
 
-## Paiements
-Les prix affichés sont des propositions. Créer les produits/prix Stripe et Google Play Console, configurer les webhooks, vérifier les signatures côté serveur et synchroniser l'état d'abonnement avant d'activer les quotas payants. Ne jamais faire confiance à un plan envoyé par le client.
+## Fonctions encore à brancher
+La génération musicale réelle nécessite de choisir un fournisseur IA, ses droits d'utilisation commerciale et un secret API côté Worker. Les paiements nécessitent les comptes/produits Stripe et Google Play, les webhooks signés et la validation serveur. Les tarifs visibles sont des propositions, pas des produits facturés. Ne jamais mettre de clé privée dans l'APK ou Git.
 
-## Génération musicale
-Choisir un fournisseur IA, vérifier ses conditions commerciales et obtenir une clé API. L'appel doit être effectué depuis le Worker avec un secret Cloudflare. La génération n'est pas active dans le squelette initial.
-
-## Sécurité et données
-Ajouter une authentification (ex. jetons de session vérifiés côté Worker), contrôles d'accès par utilisateur, limitation de débit, validation des entrées et règles de conservation avant toute mise en production.
+## Sécurité avant production
+Ajouter une authentification vérifiée côté Worker, autorisations par utilisateur, limitation de débit, validation stricte des entrées et règles de conservation des fichiers audio. Les endpoints initiaux sont volontairement limités et ne donnent pas accès aux données personnelles.
