@@ -152,6 +152,23 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/video/query" && request.method === "GET") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      const taskId = String(url.searchParams.get("task_id") || "").trim();
+      if (!taskId) return reply({ error: "task_id_required", message: "Fournis le task_id de la génération vidéo." }, 400);
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/video/query/" + encodeURIComponent(taskId), {
+          method: "GET",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY }
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_video_query_failed", message: data?.error?.message || data?.message || "Impossible de vérifier la vidéo.", detail: data }, 502);
+        return reply({ provider: "Mureka", result: data });
+      } catch {
+        return reply({ error: "video_query_request_failed", message: "Impossible de joindre Mureka pour vérifier la vidéo." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/video/generate" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       let input;
