@@ -81,6 +81,41 @@ button:hover{filter:brightness(1.13)}
 button:disabled{opacity:.55;cursor:wait}
 @media(max-width:760px){main{padding:14px 11px 40px}.holika-hero{min-height:190px}.hero-art{flex-basis:112px;height:135px;opacity:.85}.hero-disc{width:105px;height:105px}.disc-core{width:42px;height:42px;font-size:18px}.hero-wave{width:125px}.wave-two{width:145px}#holikaOptions{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.holika-option{min-height:112px;padding:13px}.holika-option strong{font-size:12px}.holika-option span{font-size:10px}.services-heading h3{font-size:17px}}
 @media(max-width:390px){.hero-art{display:none}.holika-hero{min-height:170px}.holika-option{min-height:105px}}
+
+/* Theme system and visible motion effects */
+#holikaLauncher{--accent:#54f4e8;--accent2:#a78bfa;--glow:rgba(84,244,232,.26)}
+#holikaLauncher[data-theme="purple"]{--accent:#d39aff;--accent2:#7865ff;--glow:rgba(180,111,255,.3)}
+#holikaLauncher[data-theme="ice"]{--accent:#83d9ff;--accent2:#e5f8ff;--glow:rgba(93,190,255,.28)}
+#holikaLauncher[data-theme="sunset"]{--accent:#ffb06b;--accent2:#ff5f91;--glow:rgba(255,115,114,.28)}
+#holikaLauncher .launcher-kicker,#holikaLauncher .holika-hero h2{color:var(--accent)}
+#holikaLauncher .holika-hero h2{background:linear-gradient(100deg,#fff 5%,var(--accent) 58%,var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+#holikaLauncher .hero-disc{border-color:var(--accent);box-shadow:0 0 0 10px var(--glow),0 0 0 22px color-mix(in srgb,var(--accent2) 10%,transparent),0 0 55px var(--glow);animation:holikaTurn 18s linear infinite}
+#holikaLauncher .disc-core{background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 0 28px var(--glow)}
+#holikaLauncher .hero-wave{border-color:var(--accent);filter:drop-shadow(0 0 8px var(--accent))}
+#holikaLauncher .wave-two{border-color:var(--accent2)}
+#holikaLauncher .hero-glow{background:var(--glow);animation:holikaPulse 3s ease-in-out infinite}
+#holikaLauncher .holika-option:before{background:radial-gradient(circle,var(--glow),transparent 70%)}
+#holikaLauncher .holika-option:hover{border-color:var(--accent);box-shadow:0 15px 32px #0006,0 0 24px var(--glow)}
+#holikaLauncher .holika-option:after{color:var(--accent)}
+.theme-toolbar{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 9px 19px;border-top:1px solid #ffffff16;border-bottom:1px solid #ffffff16}
+.theme-toolbar>div:first-child strong{display:block;margin-top:5px;font-size:13px;color:#e9f5ff}
+.theme-choices{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.theme-dot{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:99px;border:1px solid #435675;background:#0a1526;color:#b8c9dd;font-size:9px;font-weight:900;letter-spacing:.6px}
+.theme-dot i{width:11px;height:11px;border-radius:50%;background:linear-gradient(135deg,#54f4e8,#a78bfa);box-shadow:0 0 9px currentColor}
+.theme-dot[data-holika-theme="purple"] i{background:linear-gradient(135deg,#d39aff,#7865ff)}
+.theme-dot[data-holika-theme="ice"] i{background:linear-gradient(135deg,#83d9ff,#e5f8ff)}
+.theme-dot[data-holika-theme="sunset"] i{background:linear-gradient(135deg,#ffb06b,#ff5f91)}
+.theme-dot.selected{border-color:var(--accent);color:var(--accent);box-shadow:0 0 14px var(--glow)}
+.motion-toggle{border:1px solid #465879;background:#1a2440;color:#dce8ff;border-radius:99px;padding:8px 11px;font-size:9px;font-weight:950;letter-spacing:.6px}
+.equalizer{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);height:28px;display:flex;align-items:center;gap:4px;opacity:.8}
+.equalizer i{width:3px;height:8px;border-radius:4px;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:holikaBars .8s ease-in-out infinite alternate}
+.equalizer i:nth-child(2n){animation-delay:.25s}.equalizer i:nth-child(3n){animation-delay:.48s}.equalizer i:nth-child(4n){animation-delay:.12s}
+@keyframes holikaTurn{to{transform:rotate(344deg)}}
+@keyframes holikaPulse{50%{transform:scale(1.18);opacity:.65}}
+@keyframes holikaBars{from{height:5px}to{height:27px}}
+#holikaLauncher.no-motion *,#holikaLauncher.no-motion *:before,#holikaLauncher.no-motion *:after{animation:none!important;transition:none!important}
+@media(max-width:760px){.theme-toolbar{align-items:flex-start;flex-direction:column}.theme-choices{justify-content:flex-start}.theme-dot{padding:7px 8px}.equalizer{bottom:0}}
+@media(prefers-reduced-motion:reduce){#holikaLauncher *{animation:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header><div><div class="logo">HOLIKA</div><div class="tag">AI MUSIC STUDIO · MUREKA</div></div><span class="tag">TON STUDIO</span></header>
 <main>
@@ -649,7 +684,7 @@ document.getElementById("audio").onchange=e=>{const f=e.target.files[0];if(!f)re
  const blocks=[...space.children].filter(el=>el.querySelector?.(":scope > h3"));
  const launcher=document.createElement("section");
  launcher.id="holikaLauncher";
- launcher.innerHTML='<div class="holika-hero"><div class="hero-copy"><div class="launcher-kicker">HOLIKA · CREATIVE SUITE</div><h2>Ton univers. Ton son. Ta création.</h2><p class="launcher-sub">Un studio de production IA pour composer, transformer et donner vie à tes idées.</p><div class="hero-pills"><span>STUDIO IA</span><span>MUREKA ENGINE</span><span>PRO AUDIO</span></div></div><div class="hero-art" aria-hidden="true"><div class="hero-disc"><div class="disc-core">H</div></div><div class="hero-wave wave-one"></div><div class="hero-wave wave-two"></div><div class="hero-glow"></div></div></div><div class="services-heading"><div><span class="launcher-kicker">ESPACE DE TRAVAIL</span><h3>Explore tes outils</h3></div><span class="service-count">19 OUTILS</span></div><div id="holikaOptions"></div>';
+ launcher.innerHTML='<div class="holika-hero"><div class="hero-copy"><div class="launcher-kicker">HOLIKA · CREATIVE SUITE</div><h2>Ton univers. Ton son. Ta création.</h2><p class="launcher-sub">Un studio de production IA pour composer, transformer et donner vie à tes idées.</p><div class="hero-pills"><span>STUDIO IA</span><span>MUREKA ENGINE</span><span>PRO AUDIO</span></div></div><div class="hero-art" aria-hidden="true"><div class="hero-disc"><div class="disc-core">H</div></div><div class="hero-wave wave-one"></div><div class="hero-wave wave-two"></div><div class="hero-glow"></div><div class="equalizer"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="theme-toolbar"><div><span class="launcher-kicker">PERSONNALISATION</span><strong>Choisis ton ambiance</strong></div><div class="theme-choices"><button type="button" data-holika-theme="neon" class="theme-dot selected"><i></i><span>NÉON</span></button><button type="button" data-holika-theme="purple" class="theme-dot"><i></i><span>VIOLET</span></button><button type="button" data-holika-theme="ice" class="theme-dot"><i></i><span>GLACE</span></button><button type="button" data-holika-theme="sunset" class="theme-dot"><i></i><span>FUSION</span></button><button type="button" id="holikaMotion" class="motion-toggle">EFFETS : ON</button></div></div><div class="services-heading"><div><span class="launcher-kicker">ESPACE DE TRAVAIL</span><h3>Explore tes outils</h3></div><span class="service-count">19 OUTILS</span></div><div id="holikaOptions"></div>';
  const options=launcher.querySelector("#holikaOptions");
  const view=document.createElement("section");
  view.id="holikaServiceView";
@@ -693,6 +728,17 @@ document.getElementById("audio").onchange=e=>{const f=e.target.files[0];if(!f)re
   });
   options.appendChild(b);
  };
+
+ const themes=[...launcher.querySelectorAll("[data-holika-theme]")];
+ themes.forEach(btn=>btn.addEventListener("click",()=>{
+  launcher.dataset.theme=btn.dataset.holikaTheme;
+  themes.forEach(x=>x.classList.toggle("selected",x===btn));
+ }));
+ const motion=launcher.querySelector("#holikaMotion");
+ motion?.addEventListener("click",()=>{
+  const off=launcher.classList.toggle("no-motion");
+  motion.textContent=off?"EFFETS : OFF":"EFFETS : ON";
+ });
  blocks.forEach((block,i)=>make(block,i));
  back.addEventListener("click",()=>{
   view.classList.remove("active");launcher.style.display="block";
