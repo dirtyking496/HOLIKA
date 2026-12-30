@@ -72,9 +72,9 @@ document.getElementById("makeLyrics").onclick=async()=>{
   const res=await fetch(API+"/api/lyrics/generate",{method:"POST",headers:headers(),body:JSON.stringify({prompt:theme,title,description:style})});
   const data=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(data.message||data.error||"Impossible de générer les paroles.");
-  const result=data.result||{};
-  const generated=result.lyrics||result.text||result.content||result.data?.lyrics||"";
-  const generatedTitle=result.title||result.data?.title||title;
+  const result=data.result||data;
+  const generated=result.lyrics||result.text||result.content||result.data?.lyrics||result.result?.lyrics||"";
+  const generatedTitle=result.title||result.data?.title||result.result?.title||title;
   if(generated){document.getElementById("lyrics").value=generated;if(generatedTitle)document.getElementById("title").value=generatedTitle;statusEl.textContent="Paroles générées. Tu peux les modifier avant de créer la musique.";}
   else{statusEl.textContent="Réponse Mureka reçue : "+JSON.stringify(result).slice(0,900);document.getElementById("lyrics").value=JSON.stringify(result,null,2);}
  }catch(e){statusEl.textContent=e.message||"Erreur de génération des paroles.";}
