@@ -152,6 +152,61 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/lyrics-video/generate" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      let input;
+      try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+      const songId = String(input.song_id || "").trim();
+      const uploadAudioId = String(input.upload_audio_id || "").trim();
+      if (Boolean(songId) === Boolean(uploadAudioId)) return reply({ error: "audio_source_required", message: "Fournis exactement song_id ou upload_audio_id." }, 400);
+      const backgroundId = String(input.background_id || "").trim();
+      if (!backgroundId) return reply({ error: "background_id_required", message: "Fournis le background_id du modèle d’arrière-plan Mureka." }, 400);
+      const payload = { background_id: backgroundId };
+      if (songId) payload.song_id = songId;
+      if (uploadAudioId) payload.upload_audio_id = uploadAudioId;
+      for (const key of ["cover", "title", "aspect_ratio", "layout"]) {
+        if (input[key] !== undefined && input[key] !== "") {
+          if (typeof input[key] !== "string") return reply({ error: "invalid_" + key, message: key + " doit être une chaîne de caractères." }, 400);
+          payload[key] = input[key].trim();
+        }
+      }
+      if (payload.cover && !/^https?:\\/\\//i.test(payload.cover)) return reply({ error: "invalid_cover_url", message: "cover doit être une URL HTTP(S) publique." }, 400);
+      if (input.show_author_name !== undefined) {
+        if (typeof input.show_author_name !== "boolean") return reply({ error: "invalid_show_author_name", message: "show_author_name doit être booléen." }, 400);
+        payload.show_author_name = input.show_author_name;
+      }
+      const rowKeys = ["lyrics_start_row", "lyrics_end_row"];
+      const timeKeys = ["selection_start", "selection_end"];
+      const hasRows = rowKeys.some(key => input[key] !== undefined && input[key] !== "");
+      const hasTimes = timeKeys.some(key => input[key] !== undefined && input[key] !== "");
+      if (hasRows && hasTimes) return reply({ error: "mixed_selection_modes", message: "Utilise soit une plage de lignes de paroles, soit une plage temporelle, pas les deux." }, 400);
+      if (hasRows) {
+        if (!rowKeys.every(key => input[key] !== undefined && Number.isInteger(Number(input[key])) && Number(input[key]) >= 0)) return reply({ error: "invalid_lyrics_rows", message: "Fournis lyrics_start_row et lyrics_end_row comme entiers positifs ou nuls." }, 400);
+        payload.lyrics_start_row = Number(input.lyrics_start_row);
+        payload.lyrics_end_row = Number(input.lyrics_end_row);
+        if (payload.lyrics_end_row < payload.lyrics_start_row) return reply({ error: "invalid_lyrics_rows", message: "lyrics_end_row doit être supérieur ou égal à lyrics_start_row." }, 400);
+      } else if (hasTimes) {
+        if (!timeKeys.every(key => input[key] !== undefined && Number.isInteger(Number(input[key])) && Number(input[key]) >= 0)) return reply({ error: "invalid_selection_range", message: "Fournis selection_start et selection_end comme millisecondes positives ou nulles." }, 400);
+        payload.selection_start = Number(input.selection_start);
+        payload.selection_end = Number(input.selection_end);
+        if (payload.selection_end <= payload.selection_start) return reply({ error: "invalid_selection_range", message: "selection_end doit être supérieur à selection_start." }, 400);
+      } else {
+        return reply({ error: "selection_required", message: "Fournis une plage de lignes de paroles ou une plage temporelle." }, 400);
+      }
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/lyrics-video/generate", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_lyrics_video_failed", message: data?.error?.message || data?.message || "Mureka n’a pas pu générer la vidéo paroles.", detail: data }, 502);
+        return reply({ status: "submitted", provider: "Mureka", result: data }, 202);
+      } catch {
+        return reply({ error: "lyrics_video_request_failed", message: "Impossible de joindre Mureka pour générer la vidéo paroles." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/video/query" && request.method === "GET") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       const taskId = String(url.searchParams.get("task_id") || "").trim();
