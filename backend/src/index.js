@@ -114,6 +114,42 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/soundtrack/generate" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      const deviceId = getDeviceId(request);
+      if (!deviceId) return reply({ error: "device_id_required", message: "Identifiant de l'appareil manquant." }, 400);
+      let input;
+      try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+      const imageId = String(input.image_id || "").trim();
+      const videoId = String(input.video_id || "").trim();
+      if (!!imageId === !!videoId) return reply({ error: "media_id_required", message: "Fournis un seul identifiant : image_id ou video_id." }, 400);
+      const prompt = String(input.prompt || "").trim();
+      if (!prompt) return reply({ error: "prompt_required", message: "Décris la bande sonore souhaitée." }, 400);
+      const model = String(input.model || "auto");
+      const n = Number(input.n ?? 1);
+      if (!["auto"].includes(model)) return reply({ error: "invalid_model", message: "Modèle non pris en charge pour cette intégration." }, 400);
+      if (!Number.isInteger(n) || n < 1 || n > 4) return reply({ error: "invalid_count", message: "Le nombre de versions doit être entre 1 et 4." }, 400);
+      const body = { ...(imageId ? { image_id: imageId } : { video_id: videoId }), model, prompt, n };
+      if (input.audio_start !== undefined) body.audio_start = Number(input.audio_start);
+      if (input.audio_end !== undefined) body.audio_end = Number(input.audio_end);
+      if ((body.audio_start !== undefined && (!Number.isFinite(body.audio_start) || body.audio_start < 0)) ||
+          (body.audio_end !== undefined && (!Number.isFinite(body.audio_end) || body.audio_end <= (body.audio_start ?? -1)))) {
+        return reply({ error: "invalid_audio_range", message: "La plage audio doit être valide et exprimée en millisecondes." }, 400);
+      }
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/soundtrack/generate", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_soundtrack_failed", message: data?.error?.message || data?.message || "Mureka n'a pas pu générer la bande sonore.", detail: data }, 502);
+        return reply({ status: "accepted", provider: "Mureka", ...data });
+      } catch {
+        return reply({ error: "soundtrack_request_failed", message: "Impossible de joindre Mureka pour générer la bande sonore." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/generate" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       const deviceId = getDeviceId(request);
