@@ -22,7 +22,7 @@ small,.muted{color:var(--muted)}.plans{display:grid;grid-template-columns:repeat
 <button class="primary" id="generate">GÉNÉRER MA MUSIQUE</button>
 <p class="muted" id="status" role="status">Prêt à créer. Les générations sont traitées par Mureka.</p>
 </section>
-<section class="card"><h2>Mon espace musical</h2><label>PISTE AUDIO DE RÉFÉRENCE (MP3 / M4A, MAX. 10 Mo)</label><input id="referenceAudio" type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4"><button class="secondary" id="uploadReference" style="width:100%;margin-top:9px">TÉLÉVERSER COMME RÉFÉRENCE MUREKA</button><p class="muted" id="referenceStatus">Aucune référence téléversée.</p><input id="audio" type="file" accept="audio/*"><div id="library" class="empty" style="margin-top:12px">Ta bibliothèque est vide. Importe un fichier audio ou génère un morceau.</div><audio id="player" controls style="width:100%;margin-top:12px"></audio></section>
+<section class="card"><h2>Mon espace musical</h2><label>PISTE AUDIO DE RÉFÉRENCE (MP3 / M4A, MAX. 10 Mo)</label><input id="referenceAudio" type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4"><button class="secondary" id="uploadReference" style="width:100%;margin-top:9px">TÉLÉVERSER COMME RÉFÉRENCE MUREKA</button><p class="muted" id="referenceStatus">Aucune référence téléversée.</p><div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><h3>Créer une bande sonore IA</h3><p class="muted">Utilise un identifiant d’image ou de vidéo déjà fourni par Mureka.</p><label>IDENTIFIANT IMAGE (image_id)</label><input id="soundtrackImageId" placeholder="Ex. 542321"><label>OU IDENTIFIANT VIDÉO (video_id)</label><input id="soundtrackVideoId" placeholder="Identifiant vidéo Mureka"><label>DESCRIPTION DE LA BANDE SONORE</label><textarea id="soundtrackPrompt" placeholder="Ex. cinematic, emotional, ambient soundtrack"></textarea><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>DÉBUT (ms)</label><input id="soundtrackStart" type="number" min="0" placeholder="30000"></div><div><label>FIN (ms)</label><input id="soundtrackEnd" type="number" min="1" placeholder="50000"></div></div><label>NOMBRE DE VERSIONS</label><select id="soundtrackCount" style="width:100%"><option value="1">1 version</option><option value="2" selected>2 versions</option><option value="3">3 versions</option><option value="4">4 versions</option></select><button class="secondary" id="generateSoundtrack" style="width:100%;margin:10px 0">GÉNÉRER LA BANDE SONORE</button><p class="muted" id="soundtrackStatus">En attente d’un identifiant média Mureka.</p></div><input id="audio" type="file" accept="audio/*"><div id="library" class="empty" style="margin-top:12px">Ta bibliothèque est vide. Importe un fichier audio ou génère un morceau.</div><audio id="player" controls style="width:100%;margin-top:12px"></audio></section>
 <section class="card" style="grid-column:1/-1"><h2>Choisir mon abonnement</h2><div class="plans">
 <div class="plan"><b>FREEMIUM</b><strong>0 $</strong><p class="muted">Accès de base et quota gratuit à définir.</p></div>
 <div class="plan"><b>PREMIUM</b><strong>7,99 $/mois</strong><p class="muted">Quota mensuel supérieur et options avancées.</p></div>
@@ -94,6 +94,30 @@ document.getElementById("extendLyrics").onclick=async()=>{
   statusEl.textContent="Paroles prolongées. Tu peux les modifier avant de générer la musique.";
  }catch(e){statusEl.textContent=e.message||"Erreur de prolongation des paroles.";}
  finally{btn.disabled=false;btn.textContent="PROLONGER MES PAROLES AVEC MUREKA";}
+};
+document.getElementById("generateSoundtrack").onclick=async()=>{
+ const image_id=document.getElementById("soundtrackImageId").value.trim();
+ const video_id=document.getElementById("soundtrackVideoId").value.trim();
+ const prompt=document.getElementById("soundtrackPrompt").value.trim();
+ const start=document.getElementById("soundtrackStart").value;
+ const end=document.getElementById("soundtrackEnd").value;
+ const out=document.getElementById("soundtrackStatus");
+ const btn=document.getElementById("generateSoundtrack");
+ if(Boolean(image_id)===Boolean(video_id)){out.textContent="Fournis un seul identifiant : image_id ou video_id.";return;}
+ if(!prompt){out.textContent="Décris la bande sonore souhaitée.";return;}
+ if(start!==""&&end!==""&&Number(end)<=Number(start)){out.textContent="La fin doit être après le début.";return;}
+ const payload={...(image_id?{image_id}:{video_id}),model:"auto",prompt,n:Number(document.getElementById("soundtrackCount").value)};
+ if(start!=="")payload.audio_start=Number(start);
+ if(end!=="")payload.audio_end=Number(end);
+ btn.disabled=true;out.textContent="Envoi de la demande à Mureka…";
+ try{
+  const res=await fetch(API+"/api/soundtrack/generate",{method:"POST",headers:headers(),body:JSON.stringify(payload)});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.message||data.error||"Erreur Mureka.");
+  out.textContent="Demande acceptée par Mureka. ID de tâche : "+(data.id||"non fourni")+" · Statut : "+(data.status||"en traitement")+".";
+  if(Array.isArray(data.choices)&&data.choices.length){data.choices.forEach((choice,index)=>addTrack({title:"Bande sonore "+(index+1),...choice}));out.textContent+=" "+data.choices.length+" piste(s) reçue(s).";}
+ }catch(e){out.textContent=e.message||"Impossible de générer la bande sonore.";}
+ finally{btn.disabled=false;}
 };
 document.getElementById("uploadReference").onclick=async()=>{\n const file=document.getElementById("referenceAudio").files[0];\n const refStatus=document.getElementById("referenceStatus");\n if(!file){refStatus.textContent="Sélectionne d’abord un MP3 ou un M4A.";return;}\n const btn=document.getElementById("uploadReference");btn.disabled=true;btn.textContent="TÉLÉVERSEMENT…";\n try{const form=new FormData();form.append("file",file);const res=await fetch(API+"/api/reference/upload",{method:"POST",headers:{"x-device-id":deviceId()},body:form});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.message||data.error||"Échec du téléversement.");referenceId=data.id;refStatus.textContent="Référence Mureka prête : "+(data.filename||file.name);statusEl.textContent="Fichier de référence téléversé. Décris le morceau à créer."; }catch(e){referenceId=null;refStatus.textContent=e.message||"Erreur de téléversement.";}finally{btn.disabled=false;btn.textContent="TÉLÉVERSER COMME RÉFÉRENCE MUREKA";}\n};\ndocument.getElementById("generate").onclick=async()=>{
  const lyrics=document.getElementById("lyrics").value.trim(),style=document.getElementById("style").value.trim();
