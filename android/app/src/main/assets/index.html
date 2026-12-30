@@ -15,7 +15,7 @@ small,.muted{color:var(--muted)}.plans{display:grid;grid-template-columns:repeat
 <header><div><div class="logo">HOLIKA</div><div class="tag">AI MUSIC STUDIO · MUREKA</div></div><span class="tag">TON STUDIO</span></header>
 <main>
 <section class="card"><div class="tabs"><button class="active" data-mode="Agent">Agent</button><button data-mode="Personnalisé">Personnalisé</button><button data-mode="Remix">Remix</button></div>
-<label>THÈME DE LA CHANSON</label><input id="theme" placeholder="Ex. Embrace of Night, amour, liberté…"><button class="secondary" id="makeLyrics" style="width:100%;margin-top:9px">ÉCRIRE MES PAROLES AVEC MUREKA</button><label>PAROLES (MODIFIABLES)</label><textarea id="lyrics" placeholder="Génère tes paroles ou écris-les ici…"></textarea>
+<label>THÈME DE LA CHANSON</label><input id="theme" placeholder="Ex. Embrace of Night, amour, liberté…"><button class="secondary" id="makeLyrics" style="width:100%;margin-top:9px">ÉCRIRE MES PAROLES AVEC MUREKA</button><label>PAROLES (MODIFIABLES)</label><textarea id="lyrics" placeholder="Génère tes paroles ou écris-les ici…"></textarea><button class="secondary" id="extendLyrics" style="width:100%;margin-top:9px">PROLONGER MES PAROLES AVEC MUREKA</button>
 <label>STYLE MUSICAL</label><input id="style" placeholder="Ex. rap québécois, EDM, house, pop, rock…">
 <label>TITRE</label><input id="title" placeholder="Titre de la chanson">
 <label><input id="instrumental" type="checkbox" style="width:auto"> Instrumental, sans voix</label>
@@ -79,6 +79,21 @@ document.getElementById("makeLyrics").onclick=async()=>{
   else{statusEl.textContent="Réponse Mureka reçue : "+JSON.stringify(result).slice(0,900);document.getElementById("lyrics").value=JSON.stringify(result,null,2);}
  }catch(e){statusEl.textContent=e.message||"Erreur de génération des paroles.";}
  finally{btn.disabled=false;btn.textContent="ÉCRIRE MES PAROLES AVEC MUREKA";}
+};
+document.getElementById("extendLyrics").onclick=async()=>{
+ const lyrics=document.getElementById("lyrics").value.trim();
+ if(!lyrics){statusEl.textContent="Écris ou génère d’abord des paroles à prolonger.";return;}
+ const btn=document.getElementById("extendLyrics");btn.disabled=true;btn.textContent="PROLONGATION EN COURS…";
+ try{
+  statusEl.textContent="Mureka prolonge tes paroles…";
+  const res=await fetch(API+"/api/lyrics/extend",{method:"POST",headers:headers(),body:JSON.stringify({lyrics})});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.message||data.error||"Impossible de prolonger les paroles.");
+  if(typeof data.lyrics!=="string"||!data.lyrics.trim())throw new Error("Mureka a retourné des paroles vides.");
+  document.getElementById("lyrics").value=data.lyrics;
+  statusEl.textContent="Paroles prolongées. Tu peux les modifier avant de générer la musique.";
+ }catch(e){statusEl.textContent=e.message||"Erreur de prolongation des paroles.";}
+ finally{btn.disabled=false;btn.textContent="PROLONGER MES PAROLES AVEC MUREKA";}
 };
 document.getElementById("uploadReference").onclick=async()=>{\n const file=document.getElementById("referenceAudio").files[0];\n const refStatus=document.getElementById("referenceStatus");\n if(!file){refStatus.textContent="Sélectionne d’abord un MP3 ou un M4A.";return;}\n const btn=document.getElementById("uploadReference");btn.disabled=true;btn.textContent="TÉLÉVERSEMENT…";\n try{const form=new FormData();form.append("file",file);const res=await fetch(API+"/api/reference/upload",{method:"POST",headers:{"x-device-id":deviceId()},body:form});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.message||data.error||"Échec du téléversement.");referenceId=data.id;refStatus.textContent="Référence Mureka prête : "+(data.filename||file.name);statusEl.textContent="Fichier de référence téléversé. Décris le morceau à créer."; }catch(e){referenceId=null;refStatus.textContent=e.message||"Erreur de téléversement.";}finally{btn.disabled=false;btn.textContent="TÉLÉVERSER COMME RÉFÉRENCE MUREKA";}\n};\ndocument.getElementById("generate").onclick=async()=>{
  const lyrics=document.getElementById("lyrics").value.trim(),style=document.getElementById("style").value.trim();
