@@ -19,6 +19,22 @@ small,.muted{color:var(--muted)}.plans{display:grid;grid-template-columns:repeat
 #holikaServiceNav .nav-home{background:#0d3c45;border-color:#1e8f92;color:#8ffff2}
 .service-focus{outline:2px solid var(--cyan);outline-offset:3px;transition:outline .2s}
 @media(max-width:760px){#holikaServiceNav{top:64px;padding:8px 10px}#holikaServiceNav button{padding:8px 11px;font-size:11px}}
+
+/* HOLIKA service launcher cards */
+#holikaLauncher{grid-column:1/-1;background:linear-gradient(145deg,#142c42,#0d1928);border:1px solid #31536b;border-radius:20px;padding:18px}
+#holikaLauncher h2{margin:0 0 6px;font-size:21px;color:#f3fbff}
+#holikaLauncher .launcher-sub{color:#9bb0c2;margin:0 0 16px;font-size:13px}
+#holikaOptions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.holika-option{min-height:88px;text-align:left;border:1px solid #31536b;border-radius:14px;padding:13px;background:linear-gradient(145deg,#1a344b,#102237);color:#effaff;cursor:pointer}
+.holika-option strong{display:block;font-size:13px;line-height:1.3}
+.holika-option span{display:block;color:#9bb0c2;font-size:11px;margin-top:7px}
+.holika-option:active,.holika-option:focus{outline:2px solid #29e4df;border-color:#29e4df}
+#holikaServiceView{grid-column:1/-1;display:none}
+#holikaServiceView.active{display:block}
+#holikaServiceView>.card{max-width:none}
+#holikaBack{margin:0 0 12px;border:1px solid #35516a;background:#1b3045;color:#d5e9f4;border-radius:10px;padding:10px 14px;font-weight:800}
+#holikaServiceNav{display:none!important}
+@media(max-width:760px){#holikaOptions{grid-template-columns:repeat(2,minmax(0,1fr))}.holika-option{min-height:82px;padding:11px}}
 </style></head><body>
 <header><div><div class="logo">HOLIKA</div><div class="tag">AI MUSIC STUDIO · MUREKA</div></div><span class="tag">TON STUDIO</span></header>
 <main>
@@ -577,5 +593,67 @@ document.getElementById("audio").onchange=e=>{const f=e.target.files[0];if(!f)re
  });
  nav.appendChild(frag);
  header.insertAdjacentElement("afterend",nav);
+})();
+
+/* Build a real options dashboard: each tile opens one service panel */
+(()=>{
+ const main=document.querySelector("main");
+ const space=[...main.querySelectorAll(".card")].find(x=>x.querySelector("h2")?.textContent.trim()==="Mon espace musical");
+ if(!main||!space)return;
+ const blocks=[...space.children].filter(el=>el.querySelector?.(":scope > h3"));
+ const launcher=document.createElement("section");
+ launcher.id="holikaLauncher";
+ launcher.innerHTML='<h2>Centre de services HOLIKA</h2><p class="launcher-sub">Choisis un outil. Chaque option ouvre son espace de travail.</p><div id="holikaOptions"></div>';
+ const options=launcher.querySelector("#holikaOptions");
+ const view=document.createElement("section");
+ view.id="holikaServiceView";
+ const back=document.createElement("button");
+ back.id="holikaBack";back.type="button";back.textContent="← Retour aux services";
+ view.appendChild(back);
+ const panel=document.createElement("div");panel.className="card";view.appendChild(panel);
+ const groups=[
+  [/clonage vocal|créer un clone vocal/i,"Voix","Cloner une voix","Enregistrement et voix personnalisée"],
+  [/générer une piste avec/i,"Musique","Créer une piste","Voix, instrumental ou guitare"],
+  [/modifier une région/i,"Musique","Modifier un morceau","Réécrire une section audio"],
+  [/remixer un morceau/i,"Musique","Remixer","Changer le style et l’ambiance"],
+  [/chant à partir/i,"Voix","Chant MIDI","Faire chanter une mélodie MIDI"],
+  [/vérifier un chant midi/i,"Voix","Résultat MIDI","Consulter le rendu vocal"],
+  [/créer un vidéoclip/i,"Vidéo","Créer un vidéoclip","Générer un clip musical"],
+  [/vidéo avec paroles/i,"Vidéo","Vidéo paroles","Synchroniser les paroles"],
+  [/synthèse vocale/i,"Voix","Synthèse vocale","Transformer un texte en audio"],
+  [/podcast à deux voix/i,"Voix","Podcast","Créer une conversation audio"],
+  [/compte et facturation/i,"Compte","Solde Mureka","Consulter la consommation API"],
+  [/préparer un téléversement/i,"Fichiers","Importer un audio","Préparer un fichier pour Mureka"],
+  [/créer un entraînement vocal/i,"Voix","Entraînement vocal","Créer un modèle de voix"],
+  [/séparer les pistes audio/i,"Audio","Séparer les pistes","STEM et fichiers MIDI"],
+  [/transcrire un morceau/i,"Audio","Transcription","Obtenir les paroles d’un morceau"],
+  [/décrire un morceau/i,"Audio","Analyser un morceau","Genres, instruments et ambiance"],
+  [/reconnaître un morceau/i,"Audio","Reconnaissance","Identifier un audio importé"],
+  [/prolonger un morceau/i,"Musique","Prolonger","Ajouter une suite au morceau"],
+  [/créer une bande sonore/i,"Vidéo","Bande sonore IA","Composer depuis une image ou vidéo"]
+ ];
+ const make=(block,index)=>{
+  const h=block.querySelector(":scope > h3");if(!h)return;
+  const name=h.textContent.trim();
+  const meta=groups.find(g=>g[0].test(name));
+  const b=document.createElement("button");b.type="button";b.className="holika-option";
+  const title=meta?meta[2]:name;const desc=meta?meta[3]:"Ouvrir cet outil HOLIKA";
+  b.innerHTML='<strong></strong><span></span>';
+  b.querySelector("strong").textContent=title;b.querySelector("span").textContent=(meta?meta[1]+" · ":"")+desc;
+  b.addEventListener("click",()=>{
+   panel.replaceChildren(block);
+   launcher.style.display="none";view.classList.add("active");
+   panel.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  options.appendChild(b);
+ };
+ blocks.forEach((block,i)=>make(block,i));
+ back.addEventListener("click",()=>{
+  view.classList.remove("active");launcher.style.display="block";
+  launcher.scrollIntoView({behavior:"smooth",block:"start"});
+ });
+ main.insertBefore(launcher,main.firstChild);
+ main.insertBefore(view,space);
+ space.style.display="none";
 })();
 </body></html>
