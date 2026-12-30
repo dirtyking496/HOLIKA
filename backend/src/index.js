@@ -71,9 +71,15 @@ export default {
           .bind(jobId, deviceId, mode, direction, "queued", null).run();
 
         const endpoint = lyrics ? "/v1/song/generate" : "/v1/song/easy-generate";
+        const duration = Number(input.duration || 180);
+        if (!Number.isInteger(duration) || duration < 10 || duration > 600) {
+          await env.DB.prepare("UPDATE generation_jobs SET status='failed' WHERE id=?").bind(jobId).run();
+          return reply({ error: "invalid_duration", message: "La durée doit être comprise entre 10 et 600 secondes." }, 400);
+        }
+        const model = ["auto","mureka-9.5","mureka-9.6"].includes(input.model) ? input.model : "auto";
         const payload = lyrics
-          ? { model: "auto", n: 1, lyrics, prompt: (styleText || "original contemporary song").slice(0, 1024) }
-          : { model: "auto", n: 1, styles: styles.length ? styles : ["pop"], prompt: direction.slice(0, 2000) };
+          ? { model, n: 1, lyrics, prompt: (styleText || "original contemporary song").slice(0, 1024), duration }
+          : { model, n: Math.min(2, Math.max(1, Number(input.n) || 1)), styles: styles.length ? styles : ["pop"], prompt: direction.slice(0, 2000), duration };
 
         const response = await fetch("https://api.mureka.ai" + endpoint, {
           method: "POST",
@@ -115,8 +121,11 @@ export default {
           return reply({ jobId, status: task.status, message: task.failed_reason || "La génération n'a pas abouti." });
         }
         const choices = (task.choices || []).map((choice, index) => ({
-          index, url: choice.url || choice.audio_url || null, title: choice.title || "HOLIKA - Création " + (index + 1)
-        })).filter(choice => choice.url);
+          index, id: choice.id || null, url: choice.url || null,
+          wavUrl: choice.wav_url || null, flacUrl: choice.flac_url || null,
+          streamUrl: choice.stream_url || null, duration: choice.duration || null,
+          title: choice.title || "HOLIKA - Création " + (index + 1)
+        })).filter(choice => choice.url || choice.wavUrl || choice.flacUrl || choice.streamUrl);
         return reply({ jobId, status: task.status || job.status, choices, model: task.model || null, watermarked: !!task.watermarked });
       } catch {
         return reply({ error: "generation_status_failed", message: "Erreur lors de la vérification du résultat." }, 502);
