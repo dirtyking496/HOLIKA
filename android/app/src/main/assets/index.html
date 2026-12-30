@@ -177,7 +177,12 @@ document.getElementById("midiSingingGenerate").onclick=async()=>{
   const res=await fetch(API+"/api/midi-singing/generate",{method:"POST",headers:headers(),body:JSON.stringify({singer_id,url,...(f0?{f0}:{})})});
   const data=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(data.message||data.error||"Mureka n’a pas pu générer le chant MIDI.");
-  out.textContent=JSON.stringify(data.result??data,null,2);
+  const result=data.result??data;
+  out.textContent="Podcast généré.\\nURL : "+(result.url||"Non fournie")+"\\nExpiration : "+(result.expires_at?new Date(Number(result.expires_at)*1000).toLocaleString():"Non fournie");
+  let link=document.getElementById("ttsPodcastDownload");
+  if(!link){link=document.createElement("a");link.id="ttsPodcastDownload";link.target="_blank";link.rel="noopener";link.style.display="block";link.style.marginTop="10px";link.textContent="OUVRIR / TÉLÉCHARGER LE PODCAST";out.after(link);}
+  if(result.url){link.href=result.url;link.style.display="block";}else{link.removeAttribute("href");link.style.display="none";}
+  if(result.expires_at)out.textContent+="\\nLien temporaire : télécharge le fichier avant son expiration.";
  }catch(e){out.textContent=e.message||"Erreur de génération MIDI.";
  }finally{btn.disabled=false;btn.textContent="GÉNÉRER LE CHANT MIDI";}
 };
