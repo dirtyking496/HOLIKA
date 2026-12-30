@@ -35,6 +35,52 @@ small,.muted{color:var(--muted)}.plans{display:grid;grid-template-columns:repeat
 #holikaBack{margin:0 0 12px;border:1px solid #35516a;background:#1b3045;color:#d5e9f4;border-radius:10px;padding:10px 14px;font-weight:800}
 #holikaServiceNav{display:none!important}
 @media(max-width:760px){#holikaOptions{grid-template-columns:repeat(2,minmax(0,1fr))}.holika-option{min-height:82px;padding:11px}}
+
+/* HOLIKA visual identity — premium dark music workstation */
+:root{--bg:#050812;--panel:#0d1728;--line:#253b59;--cyan:#54f4e8;--violet:#a78bfa;--muted:#9baec6}
+body{min-height:100vh;background:radial-gradient(ellipse at 12% -8%,#174b63 0,transparent 34%),radial-gradient(ellipse at 92% 18%,#34205e 0,transparent 31%),linear-gradient(145deg,#050812 0%,#091323 52%,#080b18 100%);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.14;background-image:linear-gradient(rgba(122,170,211,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(122,170,211,.08) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,#000,transparent 78%);z-index:-1}
+header{min-height:76px;padding:13px clamp(16px,4vw,52px);background:rgba(5,10,21,.82);backdrop-filter:blur(18px);border-bottom:1px solid rgba(84,244,232,.2);box-shadow:0 12px 40px #0005}
+.logo{font-size:27px;letter-spacing:5px;background:linear-gradient(100deg,#fff 5%,#5df8ec 48%,#a78bfa 95%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.tag{letter-spacing:2px;font-weight:800}
+main{max-width:1220px;padding:26px 20px 60px;gap:18px}
+.card{background:linear-gradient(145deg,rgba(19,33,55,.94),rgba(9,17,32,.96));border:1px solid rgba(107,151,192,.24);border-radius:22px;box-shadow:0 18px 55px #0005,inset 0 1px #ffffff0a}
+#holikaLauncher{position:relative;overflow:hidden;padding:clamp(18px,3vw,34px);background:linear-gradient(125deg,#101f35 0%,#11182e 48%,#21163d 100%);border:1px solid #4c5680;box-shadow:0 25px 70px #0007,inset 0 1px #ffffff12}
+#holikaLauncher:after{content:"";position:absolute;right:-130px;top:-180px;width:430px;height:430px;border-radius:50%;background:radial-gradient(circle,#6d55d855,transparent 68%);pointer-events:none}
+.holika-hero{position:relative;min-height:210px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:8px 10px 24px;overflow:hidden}
+.hero-copy{position:relative;z-index:1;max-width:620px}
+.launcher-kicker{display:inline-block;color:#62f5e8;font-size:10px;font-weight:950;letter-spacing:3px}
+.holika-hero h2{font-size:clamp(27px,4.6vw,48px);line-height:1.05;letter-spacing:-1.7px;margin:13px 0 10px;max-width:560px}
+#holikaLauncher .launcher-sub{font-size:14px;line-height:1.65;max-width:520px;margin:0;color:#b4c6dd}
+.hero-pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:18px}
+.hero-pills span,.service-count{border:1px solid #4b6681;background:#0b1b2d;color:#bfeef0;border-radius:99px;padding:6px 10px;font-size:9px;font-weight:900;letter-spacing:1px}
+.hero-art{position:relative;flex:0 0 220px;height:190px;display:grid;place-items:center}
+.hero-disc{width:160px;height:160px;border-radius:50%;display:grid;place-items:center;background:repeating-radial-gradient(circle,#111827 0 4px,#28334a 5px 6px,#111827 7px 10px);border:1px solid #8b8bbd;box-shadow:0 0 0 10px #9c8bfa12,0 0 0 22px #54f4e80a,0 0 45px #7d6bea77;transform:rotate(-16deg)}
+.disc-core{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#5bf5e9,#8b75ef);color:#08111e;font-size:25px;font-weight:1000;box-shadow:0 0 24px #54f4e8aa}
+.hero-wave{position:absolute;width:210px;height:48px;border:2px solid #54f4e866;border-left:0;border-right:0;border-radius:50%;transform:rotate(-24deg);filter:drop-shadow(0 0 7px #54f4e8)}
+.wave-two{width:245px;height:72px;border-color:#a78bfa77;transform:rotate(25deg)}
+.hero-glow{position:absolute;width:190px;height:190px;border-radius:50%;background:#42e9db12;filter:blur(20px)}
+.services-heading{position:relative;z-index:1;display:flex;align-items:end;justify-content:space-between;border-top:1px solid #ffffff16;padding:20px 8px 13px}
+.services-heading h3{font-size:19px;margin:5px 0 0;letter-spacing:-.3px}
+#holikaOptions{position:relative;z-index:1;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.holika-option{position:relative;min-height:118px;overflow:hidden;border:1px solid #354968;border-radius:17px;padding:16px;background:linear-gradient(145deg,#1a2b45,#101b30 68%,#171a36);box-shadow:0 9px 20px #0003;transition:transform .18s,border-color .18s,box-shadow .18s}
+.holika-option:before{content:"";position:absolute;right:-30px;top:-42px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,#58eadd35,transparent 70%);transition:transform .2s}
+.holika-option:after{content:"↗";position:absolute;right:14px;bottom:12px;color:#69eee4;font-size:17px;font-weight:900}
+.holika-option strong{position:relative;z-index:1;font-size:14px;max-width:85%;line-height:1.35}
+.holika-option span{position:relative;z-index:1;color:#a9bdd4;font-size:11px;line-height:1.5;margin-top:10px;max-width:90%}
+.holika-option:hover{transform:translateY(-3px);border-color:#59eadd;box-shadow:0 14px 28px #0005,0 0 20px #42e9db15}
+.holika-option:focus{outline:2px solid #54f4e8;outline-offset:2px}
+#holikaBack{border-color:#536a8d;background:linear-gradient(110deg,#19334a,#242044);padding:11px 16px}
+#holikaServiceView>.card{padding:clamp(16px,3vw,28px)}
+input:not([type=checkbox]):not([type=file]),textarea,select{background:#071221;border:1px solid #304966;border-radius:12px}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#54f4e8!important;box-shadow:0 0 0 3px #54f4e81b}
+.primary{background:linear-gradient(100deg,#24d5d0,#6df3d2 55%,#a78bfa);box-shadow:0 8px 25px #35dcd044;letter-spacing:.5px}
+.secondary,.tabs button{background:linear-gradient(135deg,#1b304a,#142239);border-color:#385575}
+button{cursor:pointer;transition:filter .18s,transform .18s}
+button:hover{filter:brightness(1.13)}
+button:disabled{opacity:.55;cursor:wait}
+@media(max-width:760px){main{padding:14px 11px 40px}.holika-hero{min-height:190px}.hero-art{flex-basis:112px;height:135px;opacity:.85}.hero-disc{width:105px;height:105px}.disc-core{width:42px;height:42px;font-size:18px}.hero-wave{width:125px}.wave-two{width:145px}#holikaOptions{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.holika-option{min-height:112px;padding:13px}.holika-option strong{font-size:12px}.holika-option span{font-size:10px}.services-heading h3{font-size:17px}}
+@media(max-width:390px){.hero-art{display:none}.holika-hero{min-height:170px}.holika-option{min-height:105px}}
 </style></head><body>
 <header><div><div class="logo">HOLIKA</div><div class="tag">AI MUSIC STUDIO · MUREKA</div></div><span class="tag">TON STUDIO</span></header>
 <main>
@@ -603,7 +649,7 @@ document.getElementById("audio").onchange=e=>{const f=e.target.files[0];if(!f)re
  const blocks=[...space.children].filter(el=>el.querySelector?.(":scope > h3"));
  const launcher=document.createElement("section");
  launcher.id="holikaLauncher";
- launcher.innerHTML='<h2>Centre de services HOLIKA</h2><p class="launcher-sub">Choisis un outil. Chaque option ouvre son espace de travail.</p><div id="holikaOptions"></div>';
+ launcher.innerHTML='<div class="holika-hero"><div class="hero-copy"><div class="launcher-kicker">HOLIKA · CREATIVE SUITE</div><h2>Ton univers. Ton son. Ta création.</h2><p class="launcher-sub">Un studio de production IA pour composer, transformer et donner vie à tes idées.</p><div class="hero-pills"><span>STUDIO IA</span><span>MUREKA ENGINE</span><span>PRO AUDIO</span></div></div><div class="hero-art" aria-hidden="true"><div class="hero-disc"><div class="disc-core">H</div></div><div class="hero-wave wave-one"></div><div class="hero-wave wave-two"></div><div class="hero-glow"></div></div></div><div class="services-heading"><div><span class="launcher-kicker">ESPACE DE TRAVAIL</span><h3>Explore tes outils</h3></div><span class="service-count">19 OUTILS</span></div><div id="holikaOptions"></div>';
  const options=launcher.querySelector("#holikaOptions");
  const view=document.createElement("section");
  view.id="holikaServiceView";
