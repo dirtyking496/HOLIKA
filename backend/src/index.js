@@ -152,6 +152,35 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/uploads/create" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      let input;
+      try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+      const uploadName = String(input.upload_name || "").trim();
+      const purpose = String(input.purpose || "").trim();
+      if (!uploadName) return reply({ error: "upload_name_required", message: "Fournis le nom du fichier à téléverser." }, 400);
+      if (!purpose) return reply({ error: "purpose_required", message: "Fournis le purpose demandé par Mureka." }, 400);
+      if (uploadName.length > 255 || /[\\/\\\\]/.test(uploadName)) return reply({ error: "invalid_upload_name", message: "Le nom du fichier doit être un nom simple, sans chemin." }, 400);
+      const payload = { upload_name: uploadName, purpose };
+      if (input.bytes !== undefined && input.bytes !== null && input.bytes !== "") {
+        const bytes = Number(input.bytes);
+        if (!Number.isSafeInteger(bytes) || bytes <= 0) return reply({ error: "invalid_bytes", message: "bytes doit être un entier strictement positif." }, 400);
+        payload.bytes = bytes;
+      }
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/uploads/create", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.id) return reply({ error: "mureka_upload_create_failed", message: data?.error?.message || data?.message || "Mureka n’a pas pu créer la session de téléversement.", detail: data }, 502);
+        return reply({ status: "created", provider: "Mureka", result: data });
+      } catch {
+        return reply({ error: "upload_create_request_failed", message: "Impossible de joindre Mureka pour créer la session de téléversement." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/lyrics-video/generate" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       let input;
