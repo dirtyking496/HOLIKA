@@ -5,4 +5,4 @@ compatibility_date = "2026-12-29"
 [[d1_databases]]
 binding = "DB"
 database_name = "holika-production"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "51182b3c-9628-4b69-b935-8ba46f4c6d47"
