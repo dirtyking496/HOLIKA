@@ -63,6 +63,34 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/vocal-clone" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      const deviceId = getDeviceId(request);
+      if (!deviceId) return reply({ error: "device_id_required", message: "Identifiant de l'appareil manquant." }, 400);
+      try {
+        const incoming = await request.formData();
+        const file = incoming.get("file");
+        const description = String(incoming.get("description") || "").trim().slice(0, 1000);
+        if (!(file instanceof File)) return reply({ error: "file_required", message: "Sélectionne un fichier audio de référence." }, 400);
+        if (file.size < 1 || file.size > 20 * 1024 * 1024) return reply({ error: "invalid_file_size", message: "Le fichier audio doit faire au maximum 20 Mo." }, 413);
+        if (!/\\.(mp3|m4a|wav|flac|aac|ogg)$/i.test(String(file.name || ""))) return reply({ error: "unsupported_file", message: "Format audio non pris en charge." }, 415);
+        if (!description) return reply({ error: "description_required", message: "Décris le timbre vocal souhaité." }, 400);
+        const form = new FormData();
+        form.append("description", description);
+        form.append("file", file, file.name);
+        const response = await fetch("https://api.mureka.ai/v1/song/vocal-clone", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY },
+          body: form
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.vocal_id) return reply({ error: "mureka_vocal_clone_failed", message: data?.error?.message || data?.message || "Mureka n'a pas pu créer le clone vocal.", detail: data }, 502);
+        return reply({ status: "succeeded", provider: "Mureka", vocal_id: data.vocal_id, description: data.description || description, created_at: data.created_at || null });
+      } catch {
+        return reply({ error: "vocal_clone_request_failed", message: "Impossible de joindre Mureka pour cloner la voix." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/lyrics/generate" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       const deviceId = getDeviceId(request);
