@@ -194,6 +194,14 @@ textarea{line-height:1.55}
 @media(max-width:760px){main{padding:14px 11px 100px;gap:13px}.holika-hero{min-height:195px;padding:5px 3px 23px}.hero-art{flex-basis:115px;height:140px}.hero-disc{width:108px;height:108px}.disc-core{width:43px;height:43px;font-size:19px}.hero-wave{width:135px}.wave-two{width:155px}.holika-hero h2{font-size:clamp(28px,8vw,40px);letter-spacing:-1.3px}.theme-toolbar{align-items:flex-start;flex-direction:column}.theme-choices{justify-content:flex-start}#holikaOptions{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.holika-option{min-height:115px;padding:13px}.holika-option strong{font-size:12px}.holika-option span{font-size:10px}.services-heading h3{font-size:18px}.card{border-radius:18px}}
 @media(max-width:390px){.hero-art{display:none}.holika-hero{min-height:170px}.holika-option{min-height:108px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
+
+.holika-filterbar{display:flex;gap:7px;overflow-x:auto;padding:0 8px 13px;scrollbar-width:none}
+.holika-filterbar::-webkit-scrollbar{display:none}
+.holika-filterbar button{flex:0 0 auto;border:1px solid #344d6b;border-radius:99px;padding:8px 12px;background:#091629;color:#a9bfd4;font-size:9px;font-weight:950;letter-spacing:1px}
+.holika-filterbar button.active{border-color:#54f4e8;color:#65f5e8;background:#12313b;box-shadow:0 0 15px #54f4e821}
+.holika-option[hidden]{display:none!important}
+.option-symbol{display:grid;place-items:center;width:35px;height:35px;margin-bottom:12px;border-radius:11px;background:linear-gradient(135deg,#54f4e82b,#a78bfa26);border:1px solid #66e9e52b;color:#75f7ec;font-style:normal;font-size:20px;font-weight:900;box-shadow:inset 0 1px #ffffff15}
+.holika-option:hover .option-symbol{box-shadow:0 0 20px #54f4e833,inset 0 1px #ffffff22}
 </style></head><body>
 <header><div><div class="logo">HOLIKA</div><div class="tag">AI MUSIC STUDIO · MUREKA</div></div><span class="tag">TON STUDIO</span></header>
 <main>
@@ -764,6 +772,10 @@ document.getElementById("audio").onchange=e=>{const f=e.target.files[0];if(!f)re
  launcher.id="holikaLauncher";
  launcher.innerHTML='<div class="holika-hero"><div class="hero-copy"><div class="launcher-kicker">HOLIKA · CREATIVE SUITE</div><h2>Ton univers. Ton son. Ta création.</h2><p class="launcher-sub">Un studio de production IA pour composer, transformer et donner vie à tes idées.</p><div class="hero-pills"><span>STUDIO IA</span><span>MUREKA ENGINE</span><span>PRO AUDIO</span></div></div><div class="hero-art" aria-hidden="true"><div class="hero-disc"><div class="disc-core">H</div></div><div class="hero-wave wave-one"></div><div class="hero-wave wave-two"></div><div class="hero-glow"></div><div class="equalizer"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="theme-toolbar"><div><span class="launcher-kicker">PERSONNALISATION</span><strong>Choisis ton ambiance</strong></div><div class="theme-choices"><button type="button" data-holika-theme="neon" class="theme-dot selected"><i></i><span>NÉON</span></button><button type="button" data-holika-theme="purple" class="theme-dot"><i></i><span>VIOLET</span></button><button type="button" data-holika-theme="ice" class="theme-dot"><i></i><span>GLACE</span></button><button type="button" data-holika-theme="sunset" class="theme-dot"><i></i><span>FUSION</span></button><button type="button" id="holikaMotion" class="motion-toggle">EFFETS : ON</button></div></div><div class="services-heading"><div><span class="launcher-kicker">ESPACE DE TRAVAIL</span><h3>Explore tes outils</h3></div><span class="service-count">19 OUTILS</span></div><div id="holikaOptions"></div>';
  const options=launcher.querySelector("#holikaOptions");
+ const filterBar=document.createElement("div");filterBar.className="holika-filterbar";
+ filterBar.innerHTML='<button type="button" class="active" data-filter="Tout">TOUT</button><button type="button" data-filter="Musique">MUSIQUE</button><button type="button" data-filter="Voix">VOIX</button><button type="button" data-filter="Vidéo">VIDÉO</button><button type="button" data-filter="Audio">AUDIO</button><button type="button" data-filter="Fichiers">FICHIERS</button><button type="button" data-filter="Compte">COMPTE</button>';
+ options.before(filterBar);
+ const filterButtons=[...filterBar.querySelectorAll("button")];
  const view=document.createElement("section");
  view.id="holikaServiceView";
  const back=document.createElement("button");
@@ -797,7 +809,10 @@ document.getElementById("audio").onchange=e=>{const f=e.target.files[0];if(!f)re
   const meta=groups.find(g=>g[0].test(name));
   const b=document.createElement("button");b.type="button";b.className="holika-option";
   const title=meta?meta[2]:name;const desc=meta?meta[3]:"Ouvrir cet outil HOLIKA";
-  b.innerHTML='<strong></strong><span></span>';
+  b.dataset.category=meta?meta[1]:"Autres";
+  const icons={"Musique":"♫","Voix":"◉","Vidéo":"▣","Audio":"≋","Fichiers":"▤","Compte":"◇","Autres":"✦"};
+  b.innerHTML='<i class="option-symbol" aria-hidden="true"></i><strong></strong><span></span>';
+  b.querySelector(".option-symbol").textContent=icons[b.dataset.category]||"✦";
   b.querySelector("strong").textContent=title;b.querySelector("span").textContent=(meta?meta[1]+" · ":"")+desc;
   b.addEventListener("click",()=>{
    panel.replaceChildren(block);
@@ -817,6 +832,14 @@ document.getElementById("audio").onchange=e=>{const f=e.target.files[0];if(!f)re
   const off=launcher.classList.toggle("no-motion");
   motion.textContent=off?"EFFETS : OFF":"EFFETS : ON";
  });
+
+ filterButtons.forEach(btn=>btn.addEventListener("click",()=>{
+  filterButtons.forEach(x=>x.classList.toggle("active",x===btn));
+  const selected=btn.dataset.filter;
+  [...options.querySelectorAll(".holika-option")].forEach(tile=>{
+   tile.hidden=selected!=="Tout"&&tile.dataset.category!==selected;
+  });
+ }));
  blocks.forEach((block,i)=>make(block,i));
  back.addEventListener("click",()=>{
   view.classList.remove("active");launcher.style.display="block";
