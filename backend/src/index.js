@@ -136,6 +136,64 @@ export default {
       } catch { return reply({ error: "midi_singing_request_failed", message: "Impossible de joindre Mureka pour générer le chant MIDI." }, 502); }
     }
 
+    if (url.pathname === "/api/midi-singing/query" && request.method === "GET") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      const taskId = String(url.searchParams.get("task_id") || "").trim();
+      if (!taskId) return reply({ error: "task_id_required", message: "Fournis le task_id de la génération MIDI." }, 400);
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/midi-singing/query/" + encodeURIComponent(taskId), {
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY }
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_midi_query_failed", message: data?.error?.message || data?.message || "Impossible de vérifier le chant MIDI.", detail: data }, 502);
+        return reply({ provider: "Mureka", result: data });
+      } catch {
+        return reply({ error: "midi_query_request_failed", message: "Impossible de joindre Mureka pour vérifier le chant MIDI." }, 502);
+      }
+    }
+
+    if (url.pathname === "/api/video/generate" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      let input;
+      try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+      const sourceKeys = ["song_id", "upload_audio_id", "url"];
+      const suppliedSources = sourceKeys.filter(key => String(input[key] || "").trim());
+      if (suppliedSources.length > 1) return reply({ error: "multiple_audio_sources", message: "Fournis au maximum une source audio : song_id, upload_audio_id ou url." }, 400);
+      if (input.url && !/^https?:\/\//i.test(String(input.url).trim())) return reply({ error: "invalid_audio_url", message: "L’URL audio doit être une adresse HTTP(S) publique." }, 400);
+      const payload = {};
+      for (const key of ["song_id", "upload_audio_id", "url", "character", "background", "prompt", "model", "content", "duration", "execution_expires_after", "generate_audio", "priority", "ratio", "resolution", "tools"]) {
+        if (input[key] !== undefined && input[key] !== "") payload[key] = input[key];
+      }
+      for (const key of ["audio_start", "audio_end"]) {
+        if (input[key] !== undefined) {
+          const value = Number(input[key]);
+          if (!Number.isInteger(value) || value < 0) return reply({ error: "invalid_" + key, message: key + " doit être un entier positif en millisecondes." }, 400);
+          payload[key] = value;
+        }
+      }
+      if (payload.audio_start !== undefined && payload.audio_end !== undefined && payload.audio_end <= payload.audio_start) return reply({ error: "invalid_audio_range", message: "audio_end doit être supérieur à audio_start." }, 400);
+      for (const key of ["show_lyrics_subtitle", "lip_sync", "generate_audio"]) {
+        if (payload[key] !== undefined && typeof payload[key] !== "boolean") return reply({ error: "invalid_" + key, message: key + " doit être booléen." }, 400);
+      }
+      if (payload.character !== undefined && (!Array.isArray(payload.character) || payload.character.some(value => typeof value !== "string"))) return reply({ error: "invalid_character", message: "character doit être une liste d’URL ou de chaînes." }, 400);
+      if (payload.content !== undefined && !Array.isArray(payload.content)) return reply({ error: "invalid_content", message: "content doit être une liste d’éléments de référence." }, 400);
+      if (payload.prompt !== undefined && typeof payload.prompt !== "string") return reply({ error: "invalid_prompt" }, 400);
+      if (input.show_lyrics_subtitle !== undefined) payload.show_lyrics_subtitle = input.show_lyrics_subtitle;
+      if (input.lip_sync !== undefined) payload.lip_sync = input.lip_sync;
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/video/generate", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_video_generate_failed", message: data?.error?.message || data?.message || "Mureka n’a pas pu générer la vidéo.", detail: data }, 502);
+        return reply({ status: "submitted", provider: "Mureka", result: data }, 202);
+      } catch {
+        return reply({ error: "video_generate_request_failed", message: "Impossible de joindre Mureka pour générer la vidéo." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/track/generate" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       let input; try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
