@@ -46,7 +46,7 @@ export default {
         if (!(file instanceof File)) return reply({ error: "file_required", message: "Sélectionne un fichier MP3 ou M4A." }, 400);
         if (file.size > 10 * 1024 * 1024) return reply({ error: "file_too_large", message: "Le fichier ne doit pas dépasser 10 Mo." }, 413);
         const name = String(file.name || "").toLowerCase();
-        if (!/\\.(mp3|m4a)$/.test(name)) return reply({ error: "unsupported_file", message: "Formats acceptés : MP3 et M4A." }, 415);
+        if (!/\.(mp3|m4a)$/.test(name)) return reply({ error: "unsupported_file", message: "Formats acceptés : MP3 et M4A." }, 415);
         const form = new FormData();
         form.append("purpose", "reference");
         form.append("file", file, file.name);
@@ -100,11 +100,13 @@ export default {
       try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
       const title = String(input.title || "Sans titre").trim().slice(0, 100);
       const styleText = String(input.style || "").trim().slice(0, 500);
-      const lyrics = String(input.lyrics || "").trim().slice(0, 5000);\n      const referenceId = String(input.referenceId || "").trim().slice(0, 200);
+      const lyrics = String(input.lyrics || "").trim().slice(0, 5000);
+      const referenceId = String(input.referenceId || "").trim().slice(0, 200);
       const instrumental = input.instrumental === true;
       const mode = ["Agent","Personnalisé","Remix"].includes(input.mode) ? input.mode : "Agent";
       if (!lyrics && !styleText) return reply({ error: "prompt_required", message: "Ajoute des paroles ou une description musicale." }, 400);
-      if (instrumental && lyrics) return reply({ error: "instrumental_with_lyrics", message: "Retire les paroles pour créer une version instrumentale." }, 400);\n      if (referenceId && lyrics) return reply({ error: "reference_requires_prompt_mode", message: "Pour utiliser une piste de référence, vide les paroles et décris le style souhaité." }, 400);
+      if (instrumental && lyrics) return reply({ error: "instrumental_with_lyrics", message: "Retire les paroles pour créer une version instrumentale." }, 400);
+      if (referenceId && lyrics) return reply({ error: "reference_requires_prompt_mode", message: "Pour utiliser une piste de référence, vide les paroles et décris le style souhaité." }, 400);
 
       const styleParts = styleText.split(/[,;|]/).map(s => s.trim().toLowerCase()).filter(Boolean);
       const styles = [...new Set(styleParts.filter(s => validStyles.has(s)))].slice(0, 5);
@@ -126,15 +128,17 @@ export default {
           .bind(jobId, deviceId, mode, direction, "queued", null).run();
 
         const endpoint = lyrics ? "/v1/song/generate" : "/v1/song/easy-generate";
-        const duration = Number(input.duration || 180);
-        if (!Number.isInteger(duration) || duration < 10 || duration > 600) {
-          await env.DB.prepare("UPDATE generation_jobs SET status='failed' WHERE id=?").bind(jobId).run();
-          return reply({ error: "invalid_duration", message: "La durée doit être comprise entre 10 et 600 secondes." }, 400);
-        }
         const model = ["auto","mureka-9.5","mureka-9.6"].includes(input.model) ? input.model : "auto";
+        const supportsDuration = model === "mureka-9.5" || model === "mureka-9.6";
+        const duration = Number(input.duration || 180);
+        if (!referenceId && supportsDuration && (!Number.isInteger(duration) || duration < 120 || duration > 300)) {
+          await env.DB.prepare("UPDATE generation_jobs SET status='failed' WHERE id=?").bind(jobId).run();
+          return reply({ error: "invalid_duration", message: "Avec Mureka 9.5/9.6, la durée doit être comprise entre 120 et 300 secondes." }, 400);
+        }
+        const durationOption = supportsDuration && !referenceId ? { duration } : {};
         const payload = lyrics
-          ? { model, n: 1, lyrics, prompt: (styleText || "original contemporary song").slice(0, 1024), duration }
-          : { model, n: Math.min(2, Math.max(1, Number(input.n) || 1)), styles: styles.length ? styles : ["pop"], prompt: direction.slice(0, 2000), ...(referenceId ? { reference_id: referenceId } : { duration }) };
+          ? { model, n: 1, lyrics, prompt: (styleText || "original contemporary song").slice(0, 1024), ...durationOption }
+          : { model, n: Math.min(2, Math.max(1, Number(input.n) || 1)), styles: styles.length ? styles : ["pop"], prompt: direction.slice(0, 2000), ...(referenceId ? { reference_id: referenceId } : durationOption) };
 
         const response = await fetch("https://api.mureka.ai" + endpoint, {
           method: "POST",
