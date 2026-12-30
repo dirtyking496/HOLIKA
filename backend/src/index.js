@@ -119,6 +119,71 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/track/generate" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      let input; try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+      const generateType = String(input.generate_type || "").trim();
+      if (!generateType) return reply({ error: "generate_type_required", message: "Précise le type de piste à générer." }, 400);
+      if (!!input.song_id === !!input.upload_audio_id && ["Vocals","Instrumental"].includes(generateType)) return reply({ error: "audio_source_required", message: "Pour Vocals ou Instrumental, fournis exactement song_id ou upload_audio_id." }, 400);
+      const payload = { generate_type: generateType };
+      for (const key of ["song_id","upload_audio_id","lyrics","prompt","vocal_gender","generate_start","generate_end"]) if (input[key] !== undefined && input[key] !== "") payload[key] = input[key];
+      if (payload.generate_start !== undefined && (!Number.isFinite(Number(payload.generate_start)) || Number(payload.generate_start) < 0)) return reply({ error: "invalid_generate_start" }, 400);
+      if (payload.generate_end !== undefined && (!Number.isFinite(Number(payload.generate_end)) || Number(payload.generate_end) < 0)) return reply({ error: "invalid_generate_end" }, 400);
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/track/generate", { method: "POST", headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_track_generate_failed", message: data?.error?.message || data?.message || "Mureka n’a pas pu générer la piste.", detail: data }, 502);
+        return reply({ status: "submitted", provider: "Mureka", result: data });
+      } catch { return reply({ error: "track_generate_request_failed" }, 502); }
+    }
+
+    if (url.pathname === "/api/song/region-edit" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      let input; try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+      const songId = String(input.song_id || "").trim(), uploadId = String(input.upload_audio_id || "").trim();
+      if (songId === uploadId) return reply({ error: "audio_source_required", message: "Fournis exactement song_id ou upload_audio_id." }, 400);
+      if (!Number.isFinite(Number(input.edit_start)) || !Number.isFinite(Number(input.edit_end)) || Number(input.edit_start) < 0 || Number(input.edit_end) <= Number(input.edit_start)) return reply({ error: "invalid_edit_range", message: "La plage doit avoir un début positif ou nul et une fin supérieure au début." }, 400);
+      const payload = { edit_start: Number(input.edit_start), edit_end: Number(input.edit_end) };
+      if (songId) payload.song_id = songId; if (uploadId) payload.upload_audio_id = uploadId;
+      if (typeof input.lyrics === "string") payload.lyrics = input.lyrics;
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/song/region-edit", { method: "POST", headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_region_edit_failed", message: data?.error?.message || data?.message || "Mureka n’a pas pu modifier cette région.", detail: data }, 502);
+        return reply({ status: "submitted", provider: "Mureka", result: data });
+      } catch { return reply({ error: "region_edit_request_failed" }, 502); }
+    }
+
+    if (url.pathname === "/api/song/remix" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      let input; try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+      const songId = String(input.song_id || "").trim(), uploadId = String(input.upload_audio_id || "").trim();
+      if (songId === uploadId) return reply({ error: "audio_source_required", message: "Fournis exactement song_id ou upload_audio_id." }, 400);
+      if (!String(input.prompt || "").trim()) return reply({ error: "prompt_required", message: "Fournis un prompt pour le remix." }, 400);
+      const payload = { prompt: String(input.prompt).trim() };
+      if (songId) payload.song_id = songId; if (uploadId) payload.upload_audio_id = uploadId;
+      for (const key of ["lyrics","model","n"]) if (input[key] !== undefined && input[key] !== "") payload[key] = input[key];
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/song/remix", { method: "POST", headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_remix_failed", message: data?.error?.message || data?.message || "Mureka n’a pas pu remixer ce morceau.", detail: data }, 502);
+        return reply({ status: "submitted", provider: "Mureka", result: data });
+      } catch { return reply({ error: "song_remix_request_failed" }, 502); }
+    }
+
+    if (url.pathname === "/api/voice-training/create" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      let input; try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+      const singerId = String(input.singer_id || "").trim();
+      if (!singerId) return reply({ error: "singer_id_required", message: "Fournis un singer_id." }, 400);
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/voice-training/create", { method: "POST", headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ singer_id: singerId }) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_voice_training_failed", message: data?.error?.message || data?.message || "Mureka n’a pas pu créer l’entraînement vocal.", detail: data }, 502);
+        return reply({ status: "submitted", provider: "Mureka", result: data });
+      } catch { return reply({ error: "voice_training_request_failed" }, 502); }
+    }
+
     if (url.pathname === "/api/song/stem" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       let input;
