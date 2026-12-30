@@ -32,6 +32,30 @@ export default {
       } catch { return reply({ app: "HOLIKA", status: "database_error" }, 503); }
     }
 
+    if (url.pathname === "/api/tts/generate" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      let input;
+      try { input = await request.json(); } catch { return reply({ error: "invalid_json", message: "Le corps doit être un JSON valide." }, 400); }
+      const payload = {};
+      if (typeof input.text !== "string" || !input.text.trim()) return reply({ error: "text_required", message: "Le texte à synthétiser est obligatoire." }, 400);
+      payload.text = input.text;
+      if (input.voice !== undefined && input.voice !== null && String(input.voice).trim()) payload.voice = String(input.voice).trim();
+      if (input.voice_id !== undefined && input.voice_id !== null && String(input.voice_id).trim()) payload.voice_id = String(input.voice_id).trim();
+      if (!payload.voice && !payload.voice_id) return reply({ error: "voice_required", message: "Fournis voice ou voice_id." }, 400);
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/tts/generate", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_tts_failed", message: data?.error?.message || data?.message || "Mureka a refusé la synthèse vocale.", detail: data }, 502);
+        return reply({ status: "generated", provider: "Mureka", result: data });
+      } catch {
+        return reply({ error: "tts_request_failed", message: "Impossible de joindre Mureka pour générer la voix." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/tts/podcast" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       let input;
