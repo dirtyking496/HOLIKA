@@ -505,7 +505,14 @@ document.getElementById("generateSoundtrack").onclick=async()=>{
  }catch(e){out.textContent=e.message||"Impossible de générer la bande sonore.";}
  finally{btn.disabled=false;}
 };
-document.getElementById("uploadReference").onclick=async()=>{\n const file=document.getElementById("referenceAudio").files[0];\n const refStatus=document.getElementById("referenceStatus");\n if(!file){refStatus.textContent="Sélectionne d’abord un MP3 ou un M4A.";return;}\n const btn=document.getElementById("uploadReference");btn.disabled=true;btn.textContent="TÉLÉVERSEMENT…";\n try{const form=new FormData();form.append("file",file);const res=await fetch(API+"/api/reference/upload",{method:"POST",headers:{"x-device-id":deviceId()},body:form});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.message||data.error||"Échec du téléversement.");referenceId=data.id;refStatus.textContent="Référence Mureka prête : "+(data.filename||file.name);statusEl.textContent="Fichier de référence téléversé. Décris le morceau à créer."; }catch(e){referenceId=null;refStatus.textContent=e.message||"Erreur de téléversement.";}finally{btn.disabled=false;btn.textContent="TÉLÉVERSER COMME RÉFÉRENCE MUREKA";}\n};\ndocument.getElementById("generate").onclick=async()=>{
+document.getElementById("uploadReference").onclick=async()=>{
+ const file=document.getElementById("referenceAudio").files[0];
+ const refStatus=document.getElementById("referenceStatus");
+ if(!file){refStatus.textContent="Sélectionne d’abord un MP3 ou un M4A.";return;}
+ const btn=document.getElementById("uploadReference");btn.disabled=true;btn.textContent="TÉLÉVERSEMENT…";
+ try{const form=new FormData();form.append("file",file);const res=await fetch(API+"/api/reference/upload",{method:"POST",headers:{"x-device-id":deviceId()},body:form});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.message||data.error||"Échec du téléversement.");referenceId=data.id;refStatus.textContent="Référence Mureka prête : "+(data.filename||file.name);statusEl.textContent="Fichier de référence téléversé. Décris le morceau à créer."; }catch(e){referenceId=null;refStatus.textContent=e.message||"Erreur de téléversement.";}finally{btn.disabled=false;btn.textContent="TÉLÉVERSER COMME RÉFÉRENCE MUREKA";}
+};
+document.getElementById("generate").onclick=async()=>{
  const lyrics=document.getElementById("lyrics").value.trim(),style=document.getElementById("style").value.trim();
  if(!lyrics&&!style){statusEl.textContent="Ajoute des paroles ou un style musical.";return;}
  if(lyrics&&document.getElementById("instrumental").checked){statusEl.textContent="Retire les paroles pour créer une version instrumentale.";return;}
