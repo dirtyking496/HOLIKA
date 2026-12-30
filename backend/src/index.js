@@ -152,6 +152,31 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/uploads/add" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      try {
+        const incoming = await request.formData();
+        const file = incoming.get("file");
+        const uploadId = String(incoming.get("upload_id") || "").trim();
+        if (!(file instanceof File)) return reply({ error: "file_required", message: "Sélectionne le fichier audio à envoyer." }, 400);
+        if (!uploadId) return reply({ error: "upload_id_required", message: "Fournis l’identifiant de la session créée avec /v1/uploads/create." }, 400);
+        if (!/\.(mp3|m4a)$/i.test(file.name || "")) return reply({ error: "unsupported_file", message: "Pour le purpose fine-tuning, seuls les fichiers MP3 et M4A sont acceptés." }, 415);
+        const form = new FormData();
+        form.append("upload_id", uploadId);
+        form.append("file", file, file.name);
+        const response = await fetch("https://api.mureka.ai/v1/uploads/add", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY },
+          body: form
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.id) return reply({ error: "mureka_upload_add_failed", message: data?.error?.message || data?.message || "Mureka n’a pas accepté cette partie du téléversement.", detail: data }, 502);
+        return reply({ status: "part_uploaded", provider: "Mureka", result: data });
+      } catch {
+        return reply({ error: "upload_add_request_failed", message: "Impossible de transmettre le fichier à Mureka." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/uploads/create" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       let input;
