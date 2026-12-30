@@ -36,6 +36,33 @@ export default {
       return reply({ currency: "CAD", plans, activePayments: false, activeGeneration: !!env.MUREKA_API_KEY, provider: "Mureka" });
     }
 
+    if (url.pathname === "/api/reference/upload" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      const deviceId = getDeviceId(request);
+      if (!deviceId) return reply({ error: "device_id_required", message: "Identifiant de l'appareil manquant." }, 400);
+      try {
+        const incoming = await request.formData();
+        const file = incoming.get("file");
+        if (!(file instanceof File)) return reply({ error: "file_required", message: "Sélectionne un fichier MP3 ou M4A." }, 400);
+        if (file.size > 10 * 1024 * 1024) return reply({ error: "file_too_large", message: "Le fichier ne doit pas dépasser 10 Mo." }, 413);
+        const name = String(file.name || "").toLowerCase();
+        if (!/\\.(mp3|m4a)$/.test(name)) return reply({ error: "unsupported_file", message: "Formats acceptés : MP3 et M4A." }, 415);
+        const form = new FormData();
+        form.append("purpose", "reference");
+        form.append("file", file, file.name);
+        const response = await fetch("https://api.mureka.ai/v1/files/upload", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY },
+          body: form
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.id) return reply({ error: "mureka_upload_failed", message: data?.error?.message || data?.message || "Mureka a refusé le fichier.", detail: data }, 502);
+        return reply({ status: "uploaded", provider: "Mureka", id: data.id, filename: data.filename || file.name, bytes: data.bytes || file.size, created_at: data.created_at || null });
+      } catch (error) {
+        return reply({ error: "reference_upload_failed", message: "Impossible de téléverser le fichier de référence." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/lyrics/generate" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       const deviceId = getDeviceId(request);
@@ -73,11 +100,11 @@ export default {
       try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
       const title = String(input.title || "Sans titre").trim().slice(0, 100);
       const styleText = String(input.style || "").trim().slice(0, 500);
-      const lyrics = String(input.lyrics || "").trim().slice(0, 5000);
+      const lyrics = String(input.lyrics || "").trim().slice(0, 5000);\n      const referenceId = String(input.referenceId || "").trim().slice(0, 200);
       const instrumental = input.instrumental === true;
       const mode = ["Agent","Personnalisé","Remix"].includes(input.mode) ? input.mode : "Agent";
       if (!lyrics && !styleText) return reply({ error: "prompt_required", message: "Ajoute des paroles ou une description musicale." }, 400);
-      if (instrumental && lyrics) return reply({ error: "instrumental_with_lyrics", message: "Retire les paroles pour créer une version instrumentale." }, 400);
+      if (instrumental && lyrics) return reply({ error: "instrumental_with_lyrics", message: "Retire les paroles pour créer une version instrumentale." }, 400);\n      if (referenceId && lyrics) return reply({ error: "reference_requires_prompt_mode", message: "Pour utiliser une piste de référence, vide les paroles et décris le style souhaité." }, 400);
 
       const styleParts = styleText.split(/[,;|]/).map(s => s.trim().toLowerCase()).filter(Boolean);
       const styles = [...new Set(styleParts.filter(s => validStyles.has(s)))].slice(0, 5);
@@ -107,7 +134,7 @@ export default {
         const model = ["auto","mureka-9.5","mureka-9.6"].includes(input.model) ? input.model : "auto";
         const payload = lyrics
           ? { model, n: 1, lyrics, prompt: (styleText || "original contemporary song").slice(0, 1024), duration }
-          : { model, n: Math.min(2, Math.max(1, Number(input.n) || 1)), styles: styles.length ? styles : ["pop"], prompt: direction.slice(0, 2000), duration };
+          : { model, n: Math.min(2, Math.max(1, Number(input.n) || 1)), styles: styles.length ? styles : ["pop"], prompt: direction.slice(0, 2000), ...(referenceId ? { reference_id: referenceId } : { duration }) };
 
         const response = await fetch("https://api.mureka.ai" + endpoint, {
           method: "POST",
