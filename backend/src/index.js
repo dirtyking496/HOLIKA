@@ -119,6 +119,39 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/song/extend" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      if (!getDeviceId(request)) return reply({ error: "device_id_required", message: "Identifiant de l'appareil manquant." }, 400);
+      let input;
+      try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+      const songId = String(input.song_id || "").trim();
+      const uploadAudioId = String(input.upload_audio_id || "").trim();
+      const lyrics = String(input.lyrics || "").trim();
+      const extendAt = Number(input.extend_at);
+      const extendType = String(input.extend_type || "").trim();
+      const model = String(input.model || "").trim();
+      if (Boolean(songId) === Boolean(uploadAudioId)) return reply({ error: "audio_source_required", message: "Fournis song_id ou upload_audio_id, mais pas les deux." }, 400);
+      if (!lyrics || lyrics.length > 5000) return reply({ error: "invalid_lyrics", message: "Les paroles sont obligatoires (maximum 5 000 caractères)." }, 400);
+      if (!Number.isFinite(extendAt) || extendAt < 0) return reply({ error: "invalid_extend_at", message: "Le point de prolongation doit être un nombre de millisecondes positif." }, 400);
+      if (extendType && !["head","tail"].includes(extendType)) return reply({ error: "invalid_extend_type", message: "extend_type doit être head ou tail." }, 400);
+      if (model && !["mureka-7.6","mureka-8"].includes(model)) return reply({ error: "invalid_model", message: "Modèle accepté : mureka-7.6 ou mureka-8." }, 400);
+      const payload = { ...(songId ? { song_id: songId } : { upload_audio_id: uploadAudioId }), lyrics, extend_at: extendAt };
+      if (extendType) payload.extend_type = extendType;
+      if (model) payload.model = model;
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/song/extend", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.id) return reply({ error: "mureka_song_extend_failed", message: data?.error?.message || data?.message || "Mureka n'a pas pu prolonger le morceau.", detail: data }, 502);
+        return reply({ status: "accepted", provider: "Mureka", result: data });
+      } catch {
+        return reply({ error: "song_extend_request_failed", message: "Impossible de joindre Mureka pour prolonger le morceau." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/lyrics/extend" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       const deviceId = getDeviceId(request);
