@@ -36,6 +36,34 @@ export default {
       return reply({ currency: "CAD", plans, activePayments: false, activeGeneration: !!env.MUREKA_API_KEY, provider: "Mureka" });
     }
 
+    if (url.pathname === "/api/lyrics/generate" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      const deviceId = getDeviceId(request);
+      if (!deviceId) return reply({ error: "device_id_required", message: "Identifiant de l'appareil manquant." }, 400);
+      let input;
+      try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+      const prompt = String(input.prompt || "").trim().slice(0, 2000);
+      const title = String(input.title || "").trim().slice(0, 120);
+      const description = String(input.description || "").trim().slice(0, 1500);
+      const suppliedLyrics = String(input.lyrics || "").trim().slice(0, 5000);
+      if (!prompt && !title && !description) return reply({ error: "prompt_required", message: "Indique le thème ou le titre de ta chanson." }, 400);
+      const recent = await env.DB.prepare("SELECT COUNT(*) AS total FROM generation_jobs WHERE user_id = ? AND created_at >= datetime('now','-1 day')").bind(deviceId).first();
+      if ((recent?.total || 0) >= 3) return reply({ error: "daily_limit_reached", message: "La limite de 3 demandes par appareil sur 24 heures est atteinte." }, 429);
+      const lyricsPrompt = [prompt, title ? "Titre : " + title : "", description].filter(Boolean).join(". ").slice(0, 2000);
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/lyrics/generate", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify(suppliedLyrics ? { title: title || "Sans titre", lyrics: suppliedLyrics } : { prompt: lyricsPrompt })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_lyrics_failed", message: data?.error?.message || data?.message || "Mureka n'a pas pu générer les paroles.", detail: data }, 502);
+        return reply({ status: "succeeded", provider: "Mureka", result: data });
+      } catch {
+        return reply({ error: "lyrics_request_failed", message: "Impossible de joindre Mureka pour générer les paroles." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/generate" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       const deviceId = getDeviceId(request);
