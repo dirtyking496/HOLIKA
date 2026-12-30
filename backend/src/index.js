@@ -32,6 +32,33 @@ export default {
       } catch { return reply({ app: "HOLIKA", status: "database_error" }, 503); }
     }
 
+    if (url.pathname === "/api/tts/podcast" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      let input;
+      try { input = await request.json(); } catch { return reply({ error: "invalid_json", message: "Le corps doit être un JSON valide." }, 400); }
+      if (!Array.isArray(input.conversations) || input.conversations.length === 0) return reply({ error: "conversations_required", message: "Ajoute au moins une réplique dans conversations." }, 400);
+      for (let i = 0; i < input.conversations.length; i++) {
+        const item = input.conversations[i];
+        if (!item || typeof item.text !== "string" || !item.text.trim() || typeof item.voice !== "string" || !item.voice.trim()) {
+          return reply({ error: "invalid_conversation", message: "Chaque réplique doit contenir text et voice non vides.", index: i }, 400);
+        }
+      }
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/tts/podcast", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ conversations: input.conversations })
+        });
+        const raw = await response.text();
+        let data;
+        try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw }; }
+        if (!response.ok) return reply({ error: "mureka_podcast_failed", message: data?.error?.message || data?.message || "Mureka a refusé la génération du podcast.", detail: data }, 502);
+        return reply({ status: "submitted", provider: "Mureka", result: data });
+      } catch {
+        return reply({ error: "podcast_request_failed", message: "Impossible de joindre Mureka pour générer le podcast." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/account/billing" && request.method === "GET") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       try {
