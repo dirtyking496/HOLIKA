@@ -139,7 +139,7 @@ export default {
         const description = String(incoming.get("description") || "").trim().slice(0, 1000);
         if (!(file instanceof File)) return reply({ error: "file_required", message: "Sélectionne un fichier audio de référence." }, 400);
         if (file.size < 1 || file.size > 20 * 1024 * 1024) return reply({ error: "invalid_file_size", message: "Le fichier audio doit faire au maximum 20 Mo." }, 413);
-        if (!/\\.(mp3|m4a|wav|flac|aac|ogg)$/i.test(String(file.name || ""))) return reply({ error: "unsupported_file", message: "Format audio non pris en charge." }, 415);
+        if (!/\.(mp3|m4a|wav|flac|aac|ogg)$/i.test(String(file.name || ""))) return reply({ error: "unsupported_file", message: "Format audio non pris en charge." }, 415);
         if (!description) return reply({ error: "description_required", message: "Décris le timbre vocal souhaité." }, 400);
         const form = new FormData();
         form.append("description", description);
