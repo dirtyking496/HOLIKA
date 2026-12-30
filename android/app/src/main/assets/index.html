@@ -22,7 +22,7 @@ small,.muted{color:var(--muted)}.plans{display:grid;grid-template-columns:repeat
 <button class="primary" id="generate">GÉNÉRER MA MUSIQUE</button>
 <p class="muted" id="status" role="status">Prêt à créer. Les générations sont traitées par Mureka.</p>
 </section>
-<section class="card"><h2>Mon espace musical</h2><input id="audio" type="file" accept="audio/*"><div id="library" class="empty" style="margin-top:12px">Ta bibliothèque est vide. Importe un fichier audio ou génère un morceau.</div><audio id="player" controls style="width:100%;margin-top:12px"></audio></section>
+<section class="card"><h2>Mon espace musical</h2><label>PISTE AUDIO DE RÉFÉRENCE (MP3 / M4A, MAX. 10 Mo)</label><input id="referenceAudio" type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4"><button class="secondary" id="uploadReference" style="width:100%;margin-top:9px">TÉLÉVERSER COMME RÉFÉRENCE MUREKA</button><p class="muted" id="referenceStatus">Aucune référence téléversée.</p><input id="audio" type="file" accept="audio/*"><div id="library" class="empty" style="margin-top:12px">Ta bibliothèque est vide. Importe un fichier audio ou génère un morceau.</div><audio id="player" controls style="width:100%;margin-top:12px"></audio></section>
 <section class="card" style="grid-column:1/-1"><h2>Choisir mon abonnement</h2><div class="plans">
 <div class="plan"><b>FREEMIUM</b><strong>0 $</strong><p class="muted">Accès de base et quota gratuit à définir.</p></div>
 <div class="plan"><b>PREMIUM</b><strong>7,99 $/mois</strong><p class="muted">Quota mensuel supérieur et options avancées.</p></div>
@@ -31,7 +31,7 @@ small,.muted{color:var(--muted)}.plans{display:grid;grid-template-columns:repeat
 </main>
 <script>
 const API="https://holika-api.dirtyking496.workers.dev";
-let mode="Agent", tracks=[];
+let mode="Agent", tracks=[], referenceId=null;
 const statusEl=document.getElementById("status");
 function deviceId(){let id=localStorage.getItem("holika_device_id");if(!id){id="hk_"+crypto.randomUUID().replace(/-/g,"");localStorage.setItem("holika_device_id",id);}return id;}
 const headers=()=>({"content-type":"application/json","x-device-id":deviceId()});
@@ -80,14 +80,14 @@ document.getElementById("makeLyrics").onclick=async()=>{
  }catch(e){statusEl.textContent=e.message||"Erreur de génération des paroles.";}
  finally{btn.disabled=false;btn.textContent="ÉCRIRE MES PAROLES AVEC MUREKA";}
 };
-document.getElementById("generate").onclick=async()=>{
+document.getElementById("uploadReference").onclick=async()=>{\n const file=document.getElementById("referenceAudio").files[0];\n const refStatus=document.getElementById("referenceStatus");\n if(!file){refStatus.textContent="Sélectionne d’abord un MP3 ou un M4A.";return;}\n const btn=document.getElementById("uploadReference");btn.disabled=true;btn.textContent="TÉLÉVERSEMENT…";\n try{const form=new FormData();form.append("file",file);const res=await fetch(API+"/api/reference/upload",{method:"POST",headers:{"x-device-id":deviceId()},body:form});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.message||data.error||"Échec du téléversement.");referenceId=data.id;refStatus.textContent="Référence Mureka prête : "+(data.filename||file.name);statusEl.textContent="Fichier de référence téléversé. Décris le morceau à créer."; }catch(e){referenceId=null;refStatus.textContent=e.message||"Erreur de téléversement.";}finally{btn.disabled=false;btn.textContent="TÉLÉVERSER COMME RÉFÉRENCE MUREKA";}\n};\ndocument.getElementById("generate").onclick=async()=>{
  const lyrics=document.getElementById("lyrics").value.trim(),style=document.getElementById("style").value.trim();
  if(!lyrics&&!style){statusEl.textContent="Ajoute des paroles ou un style musical.";return;}
  if(lyrics&&document.getElementById("instrumental").checked){statusEl.textContent="Retire les paroles pour créer une version instrumentale.";return;}
  const btn=document.getElementById("generate");btn.disabled=true;btn.textContent="GÉNÉRATION…";
  try{
   statusEl.textContent="Envoi de la demande à Mureka…";
-  const res=await fetch(API+"/api/generate",{method:"POST",headers:headers(),body:JSON.stringify({mode,lyrics,style,title:document.getElementById("title").value,instrumental:document.getElementById("instrumental").checked})});
+  const res=await fetch(API+"/api/generate",{method:"POST",headers:headers(),body:JSON.stringify({mode,lyrics:referenceId?"":lyrics,style,title:document.getElementById("title").value,instrumental:document.getElementById("instrumental").checked,referenceId})});
   const data=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(data.message||data.error||"Impossible de démarrer la génération.");
   statusEl.textContent="Tâche créée. Mureka compose ton morceau…";
