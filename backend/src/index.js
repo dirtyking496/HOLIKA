@@ -119,6 +119,27 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/song/recognize" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      if (!getDeviceId(request)) return reply({ error: "device_id_required", message: "Identifiant de l'appareil manquant." }, 400);
+      let input;
+      try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+      const uploadAudioId = String(input.upload_audio_id || "").trim();
+      if (!uploadAudioId) return reply({ error: "upload_audio_id_required", message: "Fournis l'identifiant du fichier audio téléversé." }, 400);
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/song/recognize", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ upload_audio_id: uploadAudioId })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_song_recognize_failed", message: data?.error?.message || data?.message || "Mureka n'a pas pu reconnaître ce morceau.", detail: data }, 502);
+        return reply({ status: "succeeded", provider: "Mureka", result: data });
+      } catch {
+        return reply({ error: "song_recognize_request_failed", message: "Impossible de joindre Mureka pour reconnaître le morceau." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/song/extend" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       if (!getDeviceId(request)) return reply({ error: "device_id_required", message: "Identifiant de l'appareil manquant." }, 400);
