@@ -57,8 +57,8 @@ function addTrack(choice){
  const item=document.createElement("div");item.className="track";
  const name=document.createElement("div");name.textContent=choice.title||"Création HOLIKA";
  const play=document.createElement("button");play.className="secondary";play.textContent="Écouter";
- play.onclick=()=>{const p=document.getElementById("player");p.src=choice.url;p.play();};
- const download=document.createElement("a");download.href=choice.url;download.target="_blank";download.rel="noopener";download.textContent="Télécharger";download.style.marginLeft="12px";download.style.color="#29e4df";
+ play.onclick=()=>{const p=document.getElementById("player");p.src=choice.url||choice.wavUrl||choice.flacUrl||choice.streamUrl;p.play();};
+ const download=document.createElement("a");download.href=choice.url||choice.wavUrl||choice.flacUrl||choice.streamUrl;download.target="_blank";download.rel="noopener";download.textContent="Télécharger";download.style.marginLeft="12px";download.style.color="#29e4df";
  item.append(name,play,download);const lib=document.getElementById("library");if(lib.classList.contains("empty")){lib.className="";lib.textContent="";}lib.prepend(item);
 }
 document.getElementById("generate").onclick=async()=>{
