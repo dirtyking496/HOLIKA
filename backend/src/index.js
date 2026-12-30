@@ -32,6 +32,21 @@ export default {
       } catch { return reply({ app: "HOLIKA", status: "database_error" }, 503); }
     }
 
+    if (url.pathname === "/api/account/billing" && request.method === "GET") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/account/billing", {
+          method: "GET",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY }
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_billing_failed", message: data?.error?.message || data?.message || "Impossible de récupérer la facturation Mureka.", detail: data }, 502);
+        return reply({ status: "ok", provider: "Mureka", result: data });
+      } catch {
+        return reply({ error: "billing_request_failed", message: "Impossible de joindre Mureka pour récupérer la facturation." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/plans" && request.method === "GET") {
       return reply({ currency: "CAD", plans, activePayments: false, activeGeneration: !!env.MUREKA_API_KEY, provider: "Mureka" });
     }
