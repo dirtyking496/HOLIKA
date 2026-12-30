@@ -102,7 +102,7 @@ small,.muted{color:var(--muted)}.plans{display:grid;grid-template-columns:repeat
 </div><p class="muted">Tarifs indicatifs. Les paiements ne sont pas encore activés.</p></section>
 </main>
 <script>
-const API="https://holika-api.dirtyking496.workers.dev";
+const API="__HOLIKA_API_BASE_URL__";
 let mode="Agent", tracks=[], referenceId=null;
 const statusEl=document.getElementById("status");
 function deviceId(){let id=localStorage.getItem("holika_device_id");if(!id){id="hk_"+crypto.randomUUID().replace(/-/g,"");localStorage.setItem("holika_device_id",id);}return id;}
