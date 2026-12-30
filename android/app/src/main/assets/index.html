@@ -11,6 +11,14 @@ h2{font-size:17px;margin:0 0 15px}.tabs{display:flex;gap:7px}.tabs button,.chip,
 label{display:block;color:#b7ccdc;font-size:11px;font-weight:800;margin:14px 0 7px}textarea,input:not([type=checkbox]):not([type=file]){width:100%;padding:12px;border-radius:11px;background:#091421;border:1px solid #314b62;color:white;font:inherit}textarea{min-height:120px}.primary{width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;background:linear-gradient(100deg,#12bfc9,#35f1d1);font-weight:900;color:#05202a}
 small,.muted{color:var(--muted)}.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.plan{border:1px solid var(--line);border-radius:12px;padding:10px;background:#0b1725}.plan b{display:block;color:var(--cyan);margin-bottom:5px}.plan strong{font-size:17px}.track{padding:12px 0;border-bottom:1px solid var(--line)}.empty{border:1px dashed var(--line);padding:22px;text-align:center;color:var(--muted);border-radius:12px}
 @media(max-width:760px){main{grid-template-columns:1fr;padding:10px}.plans{grid-template-columns:1fr}}
+
+/* HOLIKA unified service navigation */
+#holikaServiceNav{position:sticky;top:68px;z-index:5;display:flex;gap:7px;overflow-x:auto;padding:10px 12px;background:#081321f5;border-bottom:1px solid var(--line);scrollbar-width:thin}
+#holikaServiceNav button{flex:0 0 auto;border:1px solid #35516a;background:#13263a;color:#d8edf8;border-radius:999px;padding:9px 13px;font-size:12px;font-weight:800;white-space:nowrap}
+#holikaServiceNav button:active,#holikaServiceNav button:focus{border-color:var(--cyan);color:var(--cyan);outline:none}
+#holikaServiceNav .nav-home{background:#0d3c45;border-color:#1e8f92;color:#8ffff2}
+.service-focus{outline:2px solid var(--cyan);outline-offset:3px;transition:outline .2s}
+@media(max-width:760px){#holikaServiceNav{top:64px;padding:8px 10px}#holikaServiceNav button{padding:8px 11px;font-size:11px}}
 </style></head><body>
 <header><div><div class="logo">HOLIKA</div><div class="tag">AI MUSIC STUDIO · MUREKA</div></div><span class="tag">TON STUDIO</span></header>
 <main>
@@ -528,4 +536,46 @@ document.getElementById("generate").onclick=async()=>{
  finally{btn.disabled=false;btn.textContent="GÉNÉRER MA MUSIQUE";}
 };
 document.getElementById("audio").onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);const p=document.getElementById("player");p.src=u;p.play();const lib=document.getElementById("library");if(lib.classList.contains("empty")){lib.className="";lib.textContent="";}const row=document.createElement("div");row.className="track";row.textContent="♫ "+f.name;lib.prepend(row);};
-</script></body></html>
+</script>
+/* One navigation hub for every existing HOLIKA service */
+(()=>{
+ const main=document.querySelector("main");
+ const header=document.querySelector("header");
+ if(!main||!header)return;
+ const nav=document.createElement("nav");
+ nav.id="holikaServiceNav";
+ nav.setAttribute("aria-label","Navigation des services HOLIKA");
+ const entries=[{label:"Studio principal",target:document.getElementById("generate"),home:true}];
+ const headings=[...main.querySelectorAll("h3")];
+ headings.forEach((h,i)=>{
+   const wrap=h.parentElement;
+   if(!wrap)return;
+   const id="holika-service-"+(i+1);
+   wrap.id=id;
+   entries.push({label:h.textContent.trim().replace(/\\s+/g," "),target:wrap});
+ });
+ const groups=[
+  {label:"Musique",match:/piste|remix|prolong|région|bande sonore|morceau|transcri|reconnaître|décrire|stem/i},
+  {label:"Voix",match:/vocal|chant|voix|podcast|synthèse|entraînement/i},
+  {label:"Vidéo",match:/vidéo|vidéoclip|paroles/i},
+  {label:"Compte",match:/compte|facturation|abonnement|téléversement/i}
+ ];
+ const frag=document.createDocumentFragment();
+ entries.forEach((entry)=>{
+   const b=document.createElement("button");
+   b.type="button";b.textContent=entry.home?"Studio principal":entry.label;
+   if(entry.home)b.className="nav-home";
+   b.addEventListener("click",()=>{
+     const target=entry.home?document.querySelector(".card"):entry.target;
+     if(!target)return;
+     target.scrollIntoView({behavior:"smooth",block:"start"});
+     target.classList.add("service-focus");
+     setTimeout(()=>target.classList.remove("service-focus"),1300);
+   });
+   b.title=entry.label;
+   frag.appendChild(b);
+ });
+ nav.appendChild(frag);
+ header.insertAdjacentElement("afterend",nav);
+})();
+</body></html>
