@@ -119,6 +119,35 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/song/transcribe" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      let input;
+      try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+      const songId = String(input.song_id || "").trim();
+      const uploadAudioId = String(input.upload_audio_id || "").trim();
+      const audioUrl = String(input.url || "").trim();
+      const supplied = [songId, uploadAudioId, audioUrl].filter(Boolean);
+      if (supplied.length !== 1) return reply({ error: "invalid_audio_source", message: "Fournis exactement un seul champ parmi song_id, upload_audio_id ou url." }, 400);
+      if (audioUrl && !/^https?:\\/\\//i.test(audioUrl)) return reply({ error: "invalid_audio_url", message: "L’URL doit commencer par http:// ou https://." }, 400);
+      const payload = {};
+      if (songId) payload.song_id = songId;
+      if (uploadAudioId) payload.upload_audio_id = uploadAudioId;
+      if (audioUrl) payload.url = audioUrl;
+      if (typeof input.title === "string" && input.title.trim()) payload.title = input.title.trim();
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/song/transcribe", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_song_transcribe_failed", message: data?.error?.message || data?.message || "Mureka n’a pas pu transcrire ce morceau.", detail: data }, 502);
+        return reply({ status: "succeeded", provider: "Mureka", result: data });
+      } catch {
+        return reply({ error: "song_transcribe_request_failed", message: "Impossible de joindre Mureka pour transcrire le morceau." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/song/describe" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       let input;
