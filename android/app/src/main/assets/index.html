@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d17"><title>HOLIKA</title>
+<style>
+:root{color-scheme:dark;--bg:#080d17;--panel:#111d2d;--line:#294258;--cyan:#29e4df;--muted:#9bb0c2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0,#14394e,transparent 45%),var(--bg);color:#f3fbff;font:15px system-ui}
+header{padding:17px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#0a1422ed}
+.logo{font-weight:950;letter-spacing:4px;color:var(--cyan);font-size:23px;text-shadow:0 0 18px #20e4e277}.tag{font-size:10px;color:var(--muted)}
+main{max-width:1100px;margin:auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:linear-gradient(145deg,#17283b,#101a29);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
+h2{font-size:17px;margin:0 0 15px}.tabs{display:flex;gap:7px}.tabs button,.chip,.secondary{background:#1b3045;color:#d5e9f4;border:1px solid #35516a;border-radius:10px;padding:10px;font-weight:700}.tabs button.active{border-color:var(--cyan);color:var(--cyan)}
+label{display:block;color:#b7ccdc;font-size:11px;font-weight:800;margin:14px 0 7px}textarea,input{width:100%;padding:12px;border-radius:11px;background:#091421;border:1px solid #314b62;color:white;font:inherit}textarea{min-height:120px}.primary{width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;background:linear-gradient(100deg,#12bfc9,#35f1d1);font-weight:900;color:#05202a}
+small,.muted{color:var(--muted)}.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.plan{border:1px solid var(--line);border-radius:12px;padding:10px;background:#0b1725}.plan b{display:block;color:var(--cyan);margin-bottom:5px}.plan strong{font-size:17px}.track{padding:12px 0;border-bottom:1px solid var(--line)}.track button{margin:7px 5px 0 0}.empty{border:1px dashed var(--line);padding:22px;text-align:center;color:var(--muted);border-radius:12px}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:10px}.plans{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><div class="logo">HOLIKA</div><div class="tag">AI MUSIC STUDIO</div></div><span class="tag">TON STUDIO</span></header>
+<main>
+<section class="card"><div class="tabs"><button class="active" data-mode="Agent">Agent</button><button data-mode="Personnalisé">Personnalisé</button><button data-mode="Remix">Remix</button></div>
+<label>PAROLES OU DESCRIPTION</label><textarea id="lyrics" placeholder="Écris tes paroles ou décris ton morceau…"></textarea>
+<label>STYLE MUSICAL</label><input id="style" placeholder="Ex. électro-pop, house mélodique, rap québécois…">
+<label>TITRE</label><input id="title" placeholder="Titre de la chanson">
+<label><input id="instrumental" type="checkbox" style="width:auto"> Instrumental, sans voix</label>
+<button class="primary" id="generate">PRÉPARER MA CRÉATION</button>
+<p class="muted" id="status">Le moteur de génération IA sera connecté côté serveur après configuration du fournisseur et de sa clé secrète.</p>
+</section>
+<section class="card"><h2>Mon espace musical</h2><input id="audio" type="file" accept="audio/*"><div id="library" class="empty" style="margin-top:12px">Ta bibliothèque est vide. Importe un fichier audio pour commencer.</div><audio id="player" controls style="width:100%;margin-top:12px"></audio></section>
+<section class="card" style="grid-column:1/-1"><h2>Choisir mon abonnement</h2><div class="plans">
+<div class="plan"><b>FREEMIUM</b><strong>0 $</strong><p class="muted">Accès de base, bibliothèque personnelle et quota gratuit à définir.</p></div>
+<div class="plan"><b>PREMIUM</b><strong>7,99 $/mois</strong><p class="muted">Quota mensuel supérieur, options avancées et priorité standard.</p></div>
+<div class="plan"><b>ULTIMATE</b><strong>14,99 $/mois</strong><p class="muted">Quota maximal, priorité et options studio selon le fournisseur.</p></div>
+</div><p class="muted">Tarifs indicatifs à confirmer avant publication. Aucun paiement n'est activé dans cette version.</p></section>
+</main>
+<script>
+let mode='Agent',tracks=[];document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));});
+document.getElementById('generate').onclick=()=>{let a=document.getElementById('lyrics').value.trim(),s=document.getElementById('style').value.trim();if(!a&&!s){document.getElementById('status').textContent='Ajoute des paroles ou un style musical.';return;}document.getElementById('status').textContent='Demande prête ('+mode+'). Le serveur de génération IA doit être configuré pour créer le fichier audio.';};
+document.getElementById('audio').onchange=e=>{let f=e.target.files[0];if(!f)return;let u=URL.createObjectURL(f);let p=document.getElementById('player');p.src=u;p.play();tracks.unshift(f.name);document.getElementById('library').className='';document.getElementById('library').innerHTML=tracks.map(n=>'<div class="track">♫ '+n+'</div>').join('');};
+</script></body></html>
