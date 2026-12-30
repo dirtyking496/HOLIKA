@@ -119,6 +119,31 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/song/stem" && request.method === "POST") {
+      if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
+      let input;
+      try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+      const audioUrl = String(input.url || "").trim();
+      if (!audioUrl) return reply({ error: "url_required", message: "Fournis une URL audio ou une URL data:audio encodée en base64." }, 400);
+      const isHttpUrl = /^https?:\\/\\//i.test(audioUrl);
+      const isAudioDataUrl = /^data:audio\\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+$/i.test(audioUrl);
+      if (!isHttpUrl && !isAudioDataUrl) return reply({ error: "invalid_audio_url", message: "L’URL doit être HTTP(S) ou une URL data:audio encodée en base64." }, 400);
+      const payload = { url: audioUrl };
+      if (typeof input.model === "string" && input.model.trim()) payload.model = input.model.trim();
+      try {
+        const response = await fetch("https://api.mureka.ai/v1/song/stem", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + env.MUREKA_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return reply({ error: "mureka_song_stem_failed", message: data?.error?.message || data?.message || "Mureka n’a pas pu séparer les pistes.", detail: data }, 502);
+        return reply({ status: "succeeded", provider: "Mureka", result: data });
+      } catch {
+        return reply({ error: "song_stem_request_failed", message: "Impossible de joindre Mureka pour séparer les pistes." }, 502);
+      }
+    }
+
     if (url.pathname === "/api/song/transcribe" && request.method === "POST") {
       if (!env.MUREKA_API_KEY) return reply({ error: "generation_not_configured", message: "La clé API Mureka doit être configurée dans Cloudflare." }, 503);
       let input;
