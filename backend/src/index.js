@@ -191,7 +191,7 @@ export default {
       const singerId = String(input.singer_id || "").trim();
       const midiUrl = String(input.url || "").trim();
       if (!singerId) return reply({ error: "singer_id_required", message: "Choisis un singer_id." }, 400);
-      if (!/^https?:\\/\\//i.test(midiUrl)) return reply({ error: "invalid_midi_url", message: "Fournis une URL MIDI commençant par http:// ou https://." }, 400);
+      if (!/^https?:\/\//i.test(midiUrl)) return reply({ error: "invalid_midi_url", message: "Fournis une URL MIDI commençant par http:// ou https://." }, 400);
       const payload = { singer_id: singerId, url: midiUrl };
       if (typeof input.f0 === "string" && input.f0.trim()) payload.f0 = input.f0.trim();
       try {
@@ -290,7 +290,7 @@ export default {
           payload[key] = input[key].trim();
         }
       }
-      if (payload.cover && !/^https?:\\/\\//i.test(payload.cover)) return reply({ error: "invalid_cover_url", message: "cover doit être une URL HTTP(S) publique." }, 400);
+      if (payload.cover && !/^https?:\/\//i.test(payload.cover)) return reply({ error: "invalid_cover_url", message: "cover doit être une URL HTTP(S) publique." }, 400);
       if (input.show_author_name !== undefined) {
         if (typeof input.show_author_name !== "boolean") return reply({ error: "invalid_show_author_name", message: "show_author_name doit être booléen." }, 400);
         payload.show_author_name = input.show_author_name;
@@ -457,7 +457,7 @@ export default {
       try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
       const audioUrl = String(input.url || "").trim();
       if (!audioUrl) return reply({ error: "url_required", message: "Fournis une URL audio ou une URL data:audio encodée en base64." }, 400);
-      const isHttpUrl = /^https?:\\/\\//i.test(audioUrl);
+      const isHttpUrl = /^https?:\/\//i.test(audioUrl);
       const isAudioDataUrl = /^data:audio\\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+$/i.test(audioUrl);
       if (!isHttpUrl && !isAudioDataUrl) return reply({ error: "invalid_audio_url", message: "L’URL doit être HTTP(S) ou une URL data:audio encodée en base64." }, 400);
       const payload = { url: audioUrl };
@@ -485,7 +485,7 @@ export default {
       const audioUrl = String(input.url || "").trim();
       const supplied = [songId, uploadAudioId, audioUrl].filter(Boolean);
       if (supplied.length !== 1) return reply({ error: "invalid_audio_source", message: "Fournis exactement un seul champ parmi song_id, upload_audio_id ou url." }, 400);
-      if (audioUrl && !/^https?:\\/\\//i.test(audioUrl)) return reply({ error: "invalid_audio_url", message: "L’URL doit commencer par http:// ou https://." }, 400);
+      if (audioUrl && !/^https?:\/\//i.test(audioUrl)) return reply({ error: "invalid_audio_url", message: "L’URL doit commencer par http:// ou https://." }, 400);
       const payload = {};
       if (songId) payload.song_id = songId;
       if (uploadAudioId) payload.upload_audio_id = uploadAudioId;
@@ -511,7 +511,7 @@ export default {
       try { input = await request.json(); } catch { return reply({ error: "invalid_json" }, 400); }
       const audioUrl = String(input.url || "").trim();
       if (!audioUrl) return reply({ error: "url_required", message: "Fournis une URL audio ou une URL data:audio encodée en base64." }, 400);
-      const isHttpUrl = /^https?:\\/\\//i.test(audioUrl);
+      const isHttpUrl = /^https?:\/\//i.test(audioUrl);
       const isAudioDataUrl = /^data:audio\\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+$/i.test(audioUrl);
       if (!isHttpUrl && !isAudioDataUrl) return reply({ error: "invalid_audio_url", message: "L’URL doit être HTTP(S) ou une URL data:audio encodée en base64." }, 400);
       try {
