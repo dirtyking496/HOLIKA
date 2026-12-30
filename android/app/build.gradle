@@ -14,4 +14,12 @@ android {
     buildFeatures {
         buildConfig true
     }
+    buildTypes {
+        release {
+            // Temporary installable release build. Replace with a private production keystore before Play Store publication.
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+            shrinkResources false
+        }
+    }
 }
