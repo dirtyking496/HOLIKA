@@ -762,67 +762,91 @@ document.getElementById("audio").onchange=e=>{const f=e.target.files[0];if(!f)re
  header.insertAdjacentElement("afterend",nav);
 })();
 
-/* HOLIKA ONE GENERATOR — one workspace, one selector, all creation modes */
+/* Build a real options dashboard: each tile opens one service panel */
 (()=>{
  const main=document.querySelector("main");
  const space=[...main.querySelectorAll(".card")].find(x=>x.querySelector("h2")?.textContent.trim()==="Mon espace musical");
  if(!main||!space)return;
  const blocks=[...space.children].filter(el=>el.querySelector?.(":scope > h3"));
- if(!blocks.length)return;
- const groups=[
-  [/clonage vocal|créer un clone vocal/i,"Voix","Clonage vocal"],
-  [/générer une piste avec/i,"Musique","Créer une piste"],
-  [/modifier une région/i,"Musique","Modifier un morceau"],
-  [/remixer un morceau/i,"Musique","Remix"],
-  [/chant à partir/i,"Voix","Chant MIDI"],
-  [/vérifier un chant midi/i,"Voix","Résultat MIDI"],
-  [/créer un vidéoclip/i,"Vidéo","Vidéoclip"],
-  [/vidéo avec paroles/i,"Vidéo","Vidéo paroles"],
-  [/synthèse vocale/i,"Voix","Synthèse vocale"],
-  [/podcast à deux voix/i,"Voix","Podcast"],
-  [/compte et facturation/i,"Compte","Compte et facturation"],
-  [/préparer un téléversement/i,"Fichiers","Importer un audio"],
-  [/créer un entraînement vocal/i,"Voix","Entraînement vocal"],
-  [/séparer les pistes audio/i,"Audio","Séparer les pistes"],
-  [/transcrire un morceau/i,"Audio","Transcription"],
-  [/décrire un morceau/i,"Audio","Analyse audio"],
-  [/reconnaître un morceau/i,"Audio","Reconnaissance audio"],
-  [/prolonger un morceau/i,"Musique","Prolonger un morceau"],
-  [/créer une bande sonore/i,"Vidéo","Bande sonore"]
- ];
- const entries=blocks.map((block,index)=>{
-  const heading=block.querySelector(":scope > h3");
-  const raw=heading?.textContent.trim()||"Outil "+(index+1);
-  const meta=groups.find(g=>g[0].test(raw));
-  return {block,label:meta?.[2]||raw,category:meta?.[1]||"Autre"};
- });
  const launcher=document.createElement("section");
  launcher.id="holikaLauncher";
- launcher.innerHTML='<div class="holika-hero"><div class="hero-copy"><div class="launcher-kicker">HOLIKA · STUDIO IA TOUT-EN-UN</div><h2>Un seul générateur. Toutes tes créations.</h2><p class="launcher-sub">Musique, voix, remix, audio et vidéo réunis dans le même espace de création.</p><div class="hero-pills"><span>MUSIQUE</span><span>VOIX</span><span>AUDIO + VIDÉO</span></div></div><div class="hero-art" aria-hidden="true"><div class="hero-disc"><div class="disc-core">H</div></div><div class="hero-wave wave-one"></div><div class="hero-wave wave-two"></div><div class="hero-glow"></div><div class="equalizer"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="theme-toolbar"><div><span class="launcher-kicker">STUDIO</span><strong>Personnalise ton ambiance</strong></div><div class="theme-choices"><button type="button" data-holika-theme="neon" class="theme-dot selected"><i></i><span>NÉON</span></button><button type="button" data-holika-theme="purple" class="theme-dot"><i></i><span>VIOLET</span></button><button type="button" data-holika-theme="ice" class="theme-dot"><i></i><span>GLACE</span></button><button type="button" data-holika-theme="sunset" class="theme-dot"><i></i><span>FUSION</span></button><button type="button" id="holikaMotion" class="motion-toggle">EFFETS : ON</button></div></div><div class="services-heading"><div><span class="launcher-kicker">ESPACE DE CRÉATION</span><h3>Que veux-tu créer ?</h3></div><span class="service-count">'+entries.length+' MODES</span></div><label for="holikaModeSelect">TYPE DE CRÉATION</label><select id="holikaModeSelect" style="width:100%;padding:15px;margin:0 0 16px;font-weight:800"></select><div id="holikaUnifiedPanel"></div>';
- const select=launcher.querySelector("#holikaModeSelect");
- entries.forEach((entry,i)=>{
-  const option=document.createElement("option");
-  option.value=String(i);option.textContent=entry.category+" — "+entry.label;
-  select.appendChild(option);
- });
- const panel=launcher.querySelector("#holikaUnifiedPanel");
- const show=(index)=>{
-  const entry=entries[index];if(!entry)return;
-  panel.replaceChildren(entry.block);
+ launcher.innerHTML='<div class="holika-hero"><div class="hero-copy"><div class="launcher-kicker">HOLIKA · CREATIVE SUITE</div><h2>Ton univers. Ton son. Ta création.</h2><p class="launcher-sub">Un studio de production IA pour composer, transformer et donner vie à tes idées.</p><div class="hero-pills"><span>STUDIO IA</span><span>MUREKA ENGINE</span><span>PRO AUDIO</span></div></div><div class="hero-art" aria-hidden="true"><div class="hero-disc"><div class="disc-core">H</div></div><div class="hero-wave wave-one"></div><div class="hero-wave wave-two"></div><div class="hero-glow"></div><div class="equalizer"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="theme-toolbar"><div><span class="launcher-kicker">PERSONNALISATION</span><strong>Choisis ton ambiance</strong></div><div class="theme-choices"><button type="button" data-holika-theme="neon" class="theme-dot selected"><i></i><span>NÉON</span></button><button type="button" data-holika-theme="purple" class="theme-dot"><i></i><span>VIOLET</span></button><button type="button" data-holika-theme="ice" class="theme-dot"><i></i><span>GLACE</span></button><button type="button" data-holika-theme="sunset" class="theme-dot"><i></i><span>FUSION</span></button><button type="button" id="holikaMotion" class="motion-toggle">EFFETS : ON</button></div></div><div class="services-heading"><div><span class="launcher-kicker">ESPACE DE TRAVAIL</span><h3>Explore tes outils</h3></div><span class="service-count">19 OUTILS</span></div><div id="holikaOptions"></div>';
+ const options=launcher.querySelector("#holikaOptions");
+ const filterBar=document.createElement("div");filterBar.className="holika-filterbar";
+ filterBar.innerHTML='<button type="button" class="active" data-filter="Tout">TOUT</button><button type="button" data-filter="Musique">MUSIQUE</button><button type="button" data-filter="Voix">VOIX</button><button type="button" data-filter="Vidéo">VIDÉO</button><button type="button" data-filter="Audio">AUDIO</button><button type="button" data-filter="Fichiers">FICHIERS</button><button type="button" data-filter="Compte">COMPTE</button>';
+ options.before(filterBar);
+ const filterButtons=[...filterBar.querySelectorAll("button")];
+ const view=document.createElement("section");
+ view.id="holikaServiceView";
+ const back=document.createElement("button");
+ back.id="holikaBack";back.type="button";back.textContent="← Retour aux services";
+ view.appendChild(back);
+ const panel=document.createElement("div");panel.className="card";view.appendChild(panel);
+ const groups=[
+  [/clonage vocal|créer un clone vocal/i,"Voix","Cloner une voix","Enregistrement et voix personnalisée"],
+  [/générer une piste avec/i,"Musique","Créer une piste","Voix, instrumental ou guitare"],
+  [/modifier une région/i,"Musique","Modifier un morceau","Réécrire une section audio"],
+  [/remixer un morceau/i,"Musique","Remixer","Changer le style et l’ambiance"],
+  [/chant à partir/i,"Voix","Chant MIDI","Faire chanter une mélodie MIDI"],
+  [/vérifier un chant midi/i,"Voix","Résultat MIDI","Consulter le rendu vocal"],
+  [/créer un vidéoclip/i,"Vidéo","Créer un vidéoclip","Générer un clip musical"],
+  [/vidéo avec paroles/i,"Vidéo","Vidéo paroles","Synchroniser les paroles"],
+  [/synthèse vocale/i,"Voix","Synthèse vocale","Transformer un texte en audio"],
+  [/podcast à deux voix/i,"Voix","Podcast","Créer une conversation audio"],
+  [/compte et facturation/i,"Compte","Solde Mureka","Consulter la consommation API"],
+  [/préparer un téléversement/i,"Fichiers","Importer un audio","Préparer un fichier pour Mureka"],
+  [/créer un entraînement vocal/i,"Voix","Entraînement vocal","Créer un modèle de voix"],
+  [/séparer les pistes audio/i,"Audio","Séparer les pistes","STEM et fichiers MIDI"],
+  [/transcrire un morceau/i,"Audio","Transcription","Obtenir les paroles d’un morceau"],
+  [/décrire un morceau/i,"Audio","Analyser un morceau","Genres, instruments et ambiance"],
+  [/reconnaître un morceau/i,"Audio","Reconnaissance","Identifier un audio importé"],
+  [/prolonger un morceau/i,"Musique","Prolonger","Ajouter une suite au morceau"],
+  [/créer une bande sonore/i,"Vidéo","Bande sonore IA","Composer depuis une image ou vidéo"]
+ ];
+ const make=(block,index)=>{
+  const h=block.querySelector(":scope > h3");if(!h)return;
+  const name=h.textContent.trim();
+  const meta=groups.find(g=>g[0].test(name));
+  const b=document.createElement("button");b.type="button";b.className="holika-option";
+  const title=meta?meta[2]:name;const desc=meta?meta[3]:"Ouvrir cet outil HOLIKA";
+  b.dataset.category=meta?meta[1]:"Autres";
+  const icons={"Musique":"♫","Voix":"◉","Vidéo":"▣","Audio":"≋","Fichiers":"▤","Compte":"◇","Autres":"✦"};
+  b.innerHTML='<i class="option-symbol" aria-hidden="true"></i><strong></strong><span></span>';
+  b.querySelector(".option-symbol").textContent=icons[b.dataset.category]||"✦";
+  b.querySelector("strong").textContent=title;b.querySelector("span").textContent=(meta?meta[1]+" · ":"")+desc;
+  b.addEventListener("click",()=>{
+   panel.replaceChildren(block);
+   launcher.style.display="none";view.classList.add("active");
+   panel.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  options.appendChild(b);
  };
- select.addEventListener("change",()=>show(Number(select.value)));
- show(0);
+
  const themes=[...launcher.querySelectorAll("[data-holika-theme]")];
  themes.forEach(btn=>btn.addEventListener("click",()=>{
   launcher.dataset.theme=btn.dataset.holikaTheme;
   themes.forEach(x=>x.classList.toggle("selected",x===btn));
  }));
  const motion=launcher.querySelector("#holikaMotion");
- motion.addEventListener("click",()=>{
+ motion?.addEventListener("click",()=>{
   const off=launcher.classList.toggle("no-motion");
   motion.textContent=off?"EFFETS : OFF":"EFFETS : ON";
  });
+
+ filterButtons.forEach(btn=>btn.addEventListener("click",()=>{
+  filterButtons.forEach(x=>x.classList.toggle("active",x===btn));
+  const selected=btn.dataset.filter;
+  [...options.querySelectorAll(".holika-option")].forEach(tile=>{
+   tile.hidden=selected!=="Tout"&&tile.dataset.category!==selected;
+  });
+ }));
+ blocks.forEach((block,i)=>make(block,i));
+ back.addEventListener("click",()=>{
+  view.classList.remove("active");launcher.style.display="block";
+  launcher.scrollIntoView({behavior:"smooth",block:"start"});
+ });
  main.insertBefore(launcher,main.firstChild);
+ main.insertBefore(view,space);
  space.style.display="none";
 })();
 </body></html>
